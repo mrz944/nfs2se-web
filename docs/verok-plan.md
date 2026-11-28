@@ -203,6 +203,26 @@ Find each one by its byte pattern around the old address, and log loudly when on
 - **Scale the wheel fog sprites** to the resolution.
 - SilentPatch moved into P1 (see "SilentPatch on top of Verok" above).
 
+### P4 results so far (2026-11-28)
+
+- **In-car view: done.** Two more variants in `tools/verok-patch.py`, both under the `cockpit` flag and chosen at run time by `Cockpit=1` in nfs2se.ini (`g_variant_cockpit`, game.c):
+  - 0x44b486 `jne` → `jmp`: the view change `f_0044B2E0` no longer skips view 0. Its other view-0 skips stay: split screen (`[0x512208] == 1`) and cars without a cockpit (`[car+0x21c] >= 12`).
+  - 0x42a020 `jne` → `jmp`: the 3D viewport. For view 0, `f_0042A010` takes the car's cockpit window from `0x477700` (table 0x4d980c + 8·`[0x51205c]`; rows 32–297 of 480), and below it NFS2SEN draws the dashboard. With the jump, view 0 uses the normal full-screen viewport.
+  - The game already hides the player's own car in view 0.
+  - Camera struct: 0x4d5c74 + 0x110·player, view byte at +8 (0x4d5c7c). The run log prints `game: view N` on each change.
+  - Checked natively: with `Cockpit=1`, C cycles 2 → 3 → 0 → 1. With `Cockpit=0`, it cycles 3 → 1 → 2 as before. 0 patch mismatches.
+- **Page:** the "In-car view" setting (on by default) writes `Cockpit` into nfs2se.ini. Checked in headless Brave: the page writes `Cockpit=1` and the game reads it.
+- **Known gap:** a view saved as 0 in the config stays in-car after the setting is turned off, until C is pressed (`f_0044B5B0`, which sets the saved view, has no unconditional skip).
+- **Dashboard, next:** `GAMEDATA/DASHHUD/PC/DSH00–11.QFS` (+ `DSH02MPH`, `DSH07HD.FSH`) are refpack FSH files:
+  - 'dash' 640×480, 8-bit;
+  - 'mirr' / 'mir1' 110×81;
+  - eleven 405×218 wheel frames at (117,262);
+  - 'whel' 126×253;
+  - 'bit1' / 'bit2', 'mapp', 'logo';
+  - '!pal' (type 0x2a).
+  
+  The overlay has to be drawn by the runtime, since the 3dfx exe has no code for it. The needles still need to be found in NFS2SEN.
+
 ## P5: tests
 
 - Native headless harness: every track, forward and backward, mirrored, split screen.
