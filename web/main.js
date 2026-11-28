@@ -445,9 +445,11 @@ async function writeBytes(dir, name, bytes) { await writeFile(dir, name, exact(b
 // when the game starts: fullscreen, the fps counter, the
 // render scale (gpu.c), unlocks (RT_LOCKED, game.c), instant steering (RT_INSTANT_STEER, game.c),
 // controllers, volume and the touch controls (setupTouch: steering, size, side, gear buttons; on
-// phones and tablets only). The 3dfx game always
-// runs at 640x480; Sharpness draws its 3D at 1-4 times that.
+// phones and tablets only). Verok's patch options go into nfs2se.ini (patchIni): widescreen,
+// intro movies, texture filtering, shading and fog. The game runs at 640x480, or 856x480 /
+// 1280x800 for a wide window (gameScreen); Sharpness draws its 3D at 1-4 times that.
 const SETTINGS_DEFAULT = { v: 2, fullscreen: false, fps: false, movies: false, unlock: true, instant: false, pads: false, quality: 'auto', volume: 100,
+  widescreen: true, filtering: true, shading: true, fog: true,
   touchSteer: 'buttons', touchSize: 'auto', touchSwap: false, touchGears: false };
 const settings = { ...SETTINGS_DEFAULT };
 try { Object.assign(settings, JSON.parse(localStorage.getItem('nfs2se.settings') || '{}')); } catch {}
@@ -472,20 +474,36 @@ function setupSettings() {
   draw();
 }
 
-// The browser build renders through the Voodoo2 (Glide) driver -> WebGL2, and skips the FMVs
-// (intro, menu attract demos): the game's movie streamer races its file reader thread and on
-// multi-core machines can wait forever for the first frame (about 1 start in 4 natively, nearly
-// every start in Safari). NoMovies is the modern patch's own switch for this; the Intro movies
-// setting turns them back on.
-const iniSet = (t, key, val) => (new RegExp(`^${key}\\s*=.*$`, 'mi').test(t) ? t.replace(new RegExp(`^${key}\\s*=.*$`, 'mi'), `${key}=${val}`) : t);
-const patchIni = (t, movies = false) => iniSet(iniSet(t, 'ThrashDriver', 'glide3x'), 'NoMovies', movies ? '0' : '1');
+// Verok's patch reads nfs2se.ini at start (tools/verok-patch.py writes the first one). The browser
+// build renders through the Voodoo2 (Glide) driver -> WebGL2 (ThrashDriver=glide3x), with SE
+// textures, at the "desktop" size gameScreen() passes (Resolution=1, RT_SCREEN, game.c). The FMVs
+// (intro, menu attract demos) are off unless the Intro movies setting is on: the game's movie
+// streamer races its file reader thread and on multi-core machines can wait forever for the
+// first frame (about 1 start in 4 natively, nearly every start in Safari).
+const iniSet = (t, key, val) => {
+  const re = new RegExp(`^${key}\\s*=.*$`, 'mi');
+  return re.test(t) ? t.replace(re, `${key}=${val}`) : t.replace(/\s*$/, '') + `\r\n${key}=${val}\r\n`;
+};
+const patchIni = (t) => [['ThrashDriver', 'glide3x'], ['NoMovies', settings.movies ? 0 : 1], ['Resolution', 1], ['ClassicTextures', 0],
+  ['Filtering', settings.filtering ? 1 : 0], ['Shading', settings.shading ? 1 : 0], ['Fog', settings.fog ? 1 : 0]].reduce((x, [k, v]) => iniSet(x, k, v), t);
 async function ensureIni() {
   try {
     const d = await gameDir();
     const fh = await d.getFileHandle('nfs2se.ini');
-    const t = await (await fh.getFile()).text(), u = patchIni(t, settings.movies);
-    if (u !== t) { const w = await openWritable(fh); await w.write(u); await w.close(); log(`nfs2se.ini: ThrashDriver=glide3x, NoMovies=${settings.movies ? 0 : 1}`); }
+    const t = await (await fh.getFile()).text(), u = patchIni(t);
+    if (u !== t) { const w = await openWritable(fh); await w.write(u); await w.close(); }
+    log('nfs2se.ini:', u.split(/\r?\n/).filter((l) => /^(NoMovies|Resolution|Filtering|Shading|Fog)=/.test(l)).join(' '));
   } catch (e) { log('nfs2se.ini not patched:', e.message); }
+}
+// The game's shape (Verok's widescreen, with the FOV to match): the smallest of the renderer's
+// modes (glide.c res_w/res_h) with the window's shape; Sharpness and the GPU scale it up to the
+// screen. Nothing wider than 16:9 (an ultrawide window letterboxes), 4:3 for anything narrower
+// than 16:10 and with Widescreen off.
+function gameScreen() {
+  if (!settings.widescreen) return '640x480';
+  const w = settings.fullscreen && screen.width ? screen.width : innerWidth, h = settings.fullscreen && screen.height ? screen.height : innerHeight;
+  const a = w / Math.max(1, h);
+  return a >= 1.7 ? '856x480' : a >= 1.55 ? '1280x800' : '640x480';
 }
 
 async function importFolder(files) {
@@ -1179,6 +1197,7 @@ async function start() {
   // the game saves replays and tournaments in FEDATA/PC/SAVE (Options > Load/Save); make sure
   // it is there (a download from before had it only because of its TEMP.TXT)
   try { await saveDir(); } catch {}
+  await ensureIni();                                                  // Verok's options (patchIni)
   const startT = performance.now();
   const dev = await deviceInfo();
   log('device:', Object.entries(dev).map(([k, v]) => `${k}=${v}`).join(' '));
@@ -1187,6 +1206,7 @@ async function start() {
   if (net.id) track('online_start', { players: net.peers.size + 1 });
   onlineGame = !!net.id;
   if (net.id) log(`online: room ${net.room} "${net.info?.name}", ${net.peers.size + 1} player(s), node ${net.id}`);
+  log(`game screen ${gameScreen()} (window ${innerWidth}x${innerHeight}, widescreen ${settings.widescreen ? 'on' : 'off'})`);
   log('loading dist/nfs2se.js');
   const { default: NFS2SE } = await import('./dist/nfs2se.js');
   log('instantiating wasm + starting worker pool (cores:', navigator.hardwareConcurrency + ')');
@@ -1200,7 +1220,7 @@ async function start() {
       if (code === 0) { log('game quit: back to the start page'); backToPage(); return; }
       log('ERROR game exited, code', code); track('error', { kind: 'exit', msg: 'code ' + code }); gameStopped('The game closed itself (see the log). Reload the page to start again.');
     },
-    arguments: ['/opfs/nfs2se', ...(settings.unlock ? [] : ['RT_LOCKED=1']), ...(settings.instant ? ['RT_INSTANT_STEER=1'] : []),   // game.c
+    arguments: ['/opfs/nfs2se', `RT_SCREEN=${gameScreen()}`, ...(settings.unlock ? [] : ['RT_LOCKED=1']), ...(settings.instant ? ['RT_INSTANT_STEER=1'] : []),   // game.c
       ...(cleanName($('pname')?.value).trim() ? [`RT_PLAYER_NAME=${cleanName($('pname').value).trim()}`] : [])],   // the game's name at CONNECT (game.c)
     // controllers before the game looks for them (it does once, right at start)
     preRun: [(m) => { try { writePads(m); } catch {} }],

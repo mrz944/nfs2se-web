@@ -588,6 +588,8 @@ if (location.protocol === 'http:' && /(^|\.)nfs2se\.xyz$/.test(location.hostname
           <div class="opts">
             <label class="opt"><input type="checkbox" data-set="fullscreen"><span><b>Start in fullscreen</b><i>Alt+Enter switches during the game.</i></span></label>
             <label class="opt"><input type="checkbox" data-set="fps"><span><b>FPS counter</b><i>Frames per second, bottom right.</i></span></label>
+            <label class="opt"><input type="checkbox" data-set="widescreen"><span><b>Widescreen</b><i>The game takes the window's shape (up to 16:9) with a wider view, as in Verok's patch. Off: the original 4:3.</i></span></label>
+            <label class="opt"><input type="checkbox" data-set="movies"><span><b>Intro movies</b><i>The EA intro and the menu demos. Off by default: in some browsers they can stall the start.</i></span></label>
                                     <label class="opt"><input type="checkbox" data-set="pads"><span><b>Gamepads and wheels</b><i>Off keeps the keyboard as player 1 with a controller plugged in.</i></span></label>
             <label class="opt"><input type="checkbox" data-set="instant"><span><b>Instant steering</b><i>The wheels snap to full lock at once instead of over a quarter second, as with a joystick. Quicker into corners, twitchier on the straights.</i></span></label>
             <label class="opt sel touch-set"><b>Touch steering</b><select data-set="touchSteer">
@@ -599,9 +601,12 @@ if (location.protocol === 'http:' && /(^|\.)nfs2se\.xyz$/.test(location.hostname
             <label class="opt touch-set"><input type="checkbox" data-set="touchSwap"><span><b>Steer with the right thumb</b><i>Steering on the right, gas and brake on the left.</i></span></label>
             <label class="opt touch-set"><input type="checkbox" data-set="touchGears"><span><b>Gear buttons</b><i>Shift down and up, for a manual gearbox.</i></span></label>
             <label class="opt"><input type="checkbox" data-set="unlock"><span><b>Unlock bonus cars and track</b><i>Bomber BFS, Tombstone, FZR 2000 and Monolithic Studios, as if you'd won the Tournament.</i></span></label>
+            <label class="opt"><input type="checkbox" data-set="filtering"><span><b>Texture filtering</b><i>Smooth textures. Off: sharp pixels, like the software renderer.</i></span></label>
+            <label class="opt"><input type="checkbox" data-set="shading"><span><b>Shading</b><i>Smooth light across the track and cars. Off: flatter, more like the original's software look.</i></span></label>
+            <label class="opt"><input type="checkbox" data-set="fog"><span><b>Fog</b><i>Distant scenery fades into the sky.</i></span></label>
             <label class="opt sel"><b>Sharpness</b><select data-set="quality">
               <option value="auto">Auto</option><option value="1">Fast (1×)</option><option value="2">Balanced (2×)</option><option value="3">Sharp (3×)</option><option value="4">Sharpest (4×)</option>
-            </select><i>The game runs at 640×480, like on the Voodoo; its 3D is drawn at this many times that. Auto starts at 3× and lowers it when the GPU falls behind.</i></label>
+            </select><i>The game runs at 640×480 (856×480 in widescreen), like on the Voodoo; its 3D is drawn at this many times that. Auto starts at 3× and lowers it when the GPU falls behind.</i></label>
             <label class="opt sel"><b>Volume</b><span class="range"><input type="range" min="0" max="100" step="5" data-set="volume"><output id="set-volume-out">100%</output></span><i>On top of the game's own sound settings.</i></label>
           </div>
         </div>
