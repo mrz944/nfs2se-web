@@ -446,10 +446,11 @@ async function writeBytes(dir, name, bytes) { await writeFile(dir, name, exact(b
 // render scale (gpu.c), unlocks (RT_LOCKED, game.c), instant steering (RT_INSTANT_STEER, game.c),
 // controllers, volume and the touch controls (setupTouch: steering, size, side, gear buttons; on
 // phones and tablets only). Verok's patch options go into nfs2se.ini (patchIni): widescreen,
-// intro movies, texture filtering, shading and fog. The game runs at 640x480, or 856x480 /
-// 1280x800 for a wide window (gameScreen); Sharpness draws its 3D at 1-4 times that.
+// intro movies, texture filtering, shading and fog; and ours, Cockpit (the in-car view, game.c).
+// The game runs at 640x480, or 856x480 / 1280x800 for a wide window (gameScreen); Sharpness
+// draws its 3D at 1-4 times that.
 const SETTINGS_DEFAULT = { v: 2, fullscreen: false, fps: false, movies: false, unlock: true, instant: false, pads: false, quality: 'auto', volume: 100,
-  widescreen: true, filtering: true, shading: true, fog: true,
+  widescreen: true, filtering: true, shading: true, fog: true, cockpit: true,
   touchSteer: 'buttons', touchSize: 'auto', touchSwap: false, touchGears: false };
 const settings = { ...SETTINGS_DEFAULT };
 try { Object.assign(settings, JSON.parse(localStorage.getItem('nfs2se.settings') || '{}')); } catch {}
@@ -485,14 +486,14 @@ const iniSet = (t, key, val) => {
   return re.test(t) ? t.replace(re, `${key}=${val}`) : t.replace(/\s*$/, '') + `\r\n${key}=${val}\r\n`;
 };
 const patchIni = (t) => [['ThrashDriver', 'glide3x'], ['NoMovies', settings.movies ? 0 : 1], ['Resolution', 1], ['ClassicTextures', 0],
-  ['Filtering', settings.filtering ? 1 : 0], ['Shading', settings.shading ? 1 : 0], ['Fog', settings.fog ? 1 : 0]].reduce((x, [k, v]) => iniSet(x, k, v), t);
+  ['Filtering', settings.filtering ? 1 : 0], ['Shading', settings.shading ? 1 : 0], ['Fog', settings.fog ? 1 : 0], ['Cockpit', settings.cockpit ? 1 : 0]].reduce((x, [k, v]) => iniSet(x, k, v), t);
 async function ensureIni() {
   try {
     const d = await gameDir();
     const fh = await d.getFileHandle('nfs2se.ini');
     const t = await (await fh.getFile()).text(), u = patchIni(t);
     if (u !== t) { const w = await openWritable(fh); await w.write(u); await w.close(); }
-    log('nfs2se.ini:', u.split(/\r?\n/).filter((l) => /^(NoMovies|Resolution|Filtering|Shading|Fog)=/.test(l)).join(' '));
+    log('nfs2se.ini:', u.split(/\r?\n/).filter((l) => /^(NoMovies|Resolution|Filtering|Shading|Fog|Cockpit)=/.test(l)).join(' '));
   } catch (e) { log('nfs2se.ini not patched:', e.message); }
 }
 // The game's shape (Verok's widescreen, with the FOV to match): the smallest of the renderer's
