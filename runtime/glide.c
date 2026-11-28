@@ -335,6 +335,47 @@ static void tex_reselect(void) {
     if (st.tex != tsrc.slot) { st.tex = tsrc.slot; state_changed(); }
 }
 
+/* ---------------------------------------------------------- overlays */
+/* Pictures of the runtime's own (dash.c: the in-car dashboard), drawn over the game's frame
+ * just before it is shown. Their textures sit in slots the cache above never hands out
+ * (start 0xFFFFFFF0 matches no TMU address, size 0 overlaps nothing). */
+#define OVL_START 0xFFFFFFF0u
+int glide_ovl_tex(int w, int h, uint32_t *rgba) {      /* RGBA8 (r,g,b,a bytes), taken over */
+    int slot = -1;
+    for (int i = 0; i < ntkeys; i++) if (!tkeys[i].used && swaps - tkeys[i].gone >= TEX_GRACE) { slot = i; break; }
+    if (slot < 0) { if (ntkeys >= GPU_MAX_TEX) { free(rgba); return -1; } slot = ntkeys++; }
+    tkeys[slot] = (TexKey){ .start = OVL_START, .fmt = -1, .used = 1 };
+    gpu_tex_lock();
+    GTex *t = gpu_tex(slot);
+    free(t->rgba);
+    t->rgba = rgba; t->w = w; t->h = h; t->levels = 1; t->version++;
+    gpu_tex_unlock();
+    return slot;
+}
+void glide_ovl_free(int slot) {      /* frames already published may still draw it: freed after TEX_GRACE swaps */
+    if (slot < 0 || slot >= ntkeys || tkeys[slot].start != OVL_START || !tkeys[slot].used) return;
+    tkeys[slot].used = 0; tkeys[slot].gone = swaps; ngone++;
+}
+void glide_ovl_size(int *w, int *h) { *w = win_w; *h = win_h; }
+/* a quad, corners in order around it; slot -1 draws it in the colour (RGBA8) alone */
+void glide_ovl_quad(int slot, const float xy[8], const float st_[8], uint32_t rgba) {
+    GState saved = st;
+    GState o = { .tex = slot, .tex_min_linear = 1, .tex_mag_linear = 1, .tex_clamp_s = 1, .tex_clamp_t = 1,
+                 .tc_rgb_func = 1, .tc_a_func = 1,                                  /* texel */
+                 .cc_func = slot >= 0 ? 3 : 1, .cc_factor = 8, .cc_local = 0, .cc_other = 1,   /* texel * 1, or the vertex colour */
+                 .ac_func = slot >= 0 ? 3 : 1, .ac_factor = 8, .ac_local = 0, .ac_other = 1,
+                 .alpha_test = 7, .blend_src = 1, .blend_dst = 5, .blend_asrc = 4, .blend_adst = 0,
+                 .clip = { 0, 0, (int16_t)win_w, (int16_t)win_h } };
+    st = o; state_changed();
+    GVert v[4];
+    for (int i = 0; i < 4; i++)
+        v[i] = (GVert){ xy[2 * i], xy[2 * i + 1], 0.f, 1.f, (float)(rgba & 255) / 255.f, (float)((rgba >> 8) & 255) / 255.f,
+                        (float)((rgba >> 16) & 255) / 255.f, (float)(rgba >> 24) / 255.f, st_ ? st_[2 * i] : 0.f, st_ ? st_[2 * i + 1] : 0.f };
+    GVert t1[3] = { v[0], v[1], v[2] }, t2[3] = { v[0], v[2], v[3] };
+    emit_tri(t1); emit_tri(t2);
+    st = saved; state_changed();
+}
+
 /* -------------------------------------------------------------- API */
 #define A(i) (a[i])
 #define GL_(name) static uint32_t gr_##name(CPU *c, const uint32_t *a)
@@ -616,6 +657,7 @@ static void pick_log(GFrame *f) {
 GL_(BufferSwap) {
     (void)c; (void)a;
     frame_begin();
+    { void dash_overlay(void); dash_overlay(); }      /* the in-car dashboard (dash.c) */
     pick_log(cur);
     cur->gamma = gamma_value;
     GFrame *f = cur; cur = NULL;
