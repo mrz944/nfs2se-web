@@ -200,6 +200,15 @@ void verok_init(void) {
         if (!strncasecmp(l, "NoMovies", 8)) { const char *e = strchr(l, '='); if (e) g_variant_nomovies = atoi(e + 1) != 0; }
     if (f) fclose(f);
     rt_log("nfs2se.ini: NoMovies=%d", g_variant_nomovies);
+    /* RT_SCREEN=WxH (the page: one of the renderer's modes, glide.c res_w/res_h, with the
+     * window's shape): the size of this PC's desktop. With Resolution=1 ("by desktop") in
+     * nfs2se.ini, Verok's nfs2se.p picks that mode and sets the FOV for its aspect. */
+    const char *scr = getenv("RT_SCREEN"); int sw = 0, sh = 0;
+    if (scr && sscanf(scr, "%dx%d", &sw, &sh) == 2 && sw >= 640 && sh >= 480) {
+        extern int g_screen_w, g_screen_h;
+        g_screen_w = sw; g_screen_h = sh;
+        rt_log("desktop %dx%d", sw, sh);
+    }
 }
 
 void game_frame(void) {

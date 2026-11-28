@@ -304,9 +304,9 @@ def main():
     with open(os.path.join(drv, "thrash.ini"), "w", newline="\r\n") as fp:
         fp.write("[THRASH]\nFile=voodoo2a.dll\nType=voodoo\nFogSupport=1\n")
     ini = os.path.join(game, "nfs2se.ini")
-    with open(ini, "w", newline="\r\n") as fp:     # the page rewrites ThrashDriver and NoMovies
+    with open(ini, "w", newline="\r\n") as fp:     # the page rewrites it (web/main.js patchIni); Resolution=1: the "desktop" is RT_SCREEN (game.c)
         fp.write("[NFS2SE]\nLanguage=english\nThrashDriver=glide3x\nWindowedMode=1\nSingleProcAffinity=0\n"
-                 "NoErrorReporting=1\nNoMovies=1\nResolution=2\nClassicTextures=0\nFog=1\nShading=1\nFiltering=1\n")
+                 "NoErrorReporting=1\nNoMovies=1\nResolution=1\nClassicTextures=0\nFog=1\nShading=1\nFiltering=1\n")
     print(f"nfs2se.exe: {len(VEROK)} Verok patches (nfs2se.p at {p_base:#x}), bpp {bpp}; SilentPatch:")
     for n in notes: print("  " + n)
     print(f"variants: {len(variants)} (NoMovies), seeds: {len(seeds)} -> build/verok-lift/")
