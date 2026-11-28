@@ -178,6 +178,18 @@ Find each one by its byte pattern around the old address, and log loudly when on
 - Resolution goes through the existing render-scale cap.
 - Settings are written into the game folder before start, as `writeGameName` does.
 
+### P3 results (2026-11-28)
+
+- **The page writes all of Verok's options before each start.** `ensureIni()` existed but was never called, so on production the Intro movies setting did nothing. Now `patchIni` writes ThrashDriver=glide3x, NoMovies, Resolution=1, ClassicTextures=0, Filtering, Shading and Fog, and adds any key that is missing.
+- **Widescreen** (on by default): `gameScreen()` picks the smallest renderer mode with the window's shape: 856×480 from 16:9 up, 1280×800 for 16:10, otherwise 640×480 (always with Widescreen off). It passes that as `RT_SCREEN`, which game.c turns into the desktop size (GetSystemMetrics, GetWindowRect). With Resolution=1 ("by desktop"), Verok's nfs2se.p opens that mode and sets the FOV for it. Sharpness and the GPU's integer scale do the rest, as before.
+- **New settings:** Widescreen, Intro movies (off by default, nfs3's wording), Texture filtering, Shading and Fog (all on, as in Verok's ini). The Sharpness text now mentions 856×480.
+- **Checked:**
+  - natively: 1280×720 and 856×480 races, with a correct 16:9 picture, the HUD at the edges and a wider view;
+  - Filtering/Shading/Fog=0 visibly change the picture (pixelated textures, flat light, no fog);
+  - in the browser (headless Brave, 1600×900 window): "desktop 856x480", the 856×480 mode opened, and the race fills the window in 16:9;
+  - the patch check stays at 0 mismatched.
+- Not done: Language (optional, the page's text and the game's text files are English). `tools/webtest.mjs` takes `WINDOW=w,h`. Its browser profiles are about 1.2 GB each, and with /tmp full the game download fails with "Failed to fetch".
+
 ## P4: improvements (3–6 days)
 
 - **Cockpit camera:**
