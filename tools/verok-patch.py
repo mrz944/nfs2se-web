@@ -13,8 +13,9 @@ loads it at --p-base (its own base, 0x10000000, is inside our guest heap).
 SilentPatch (CookiePLMonster/SilentPatchNFS90s) is applied after Verok's patches, found by the
 same byte patterns it uses. Each pattern must match exactly once.
 
-Not baked in: NoMovies (0x408202, 0x40d73b). Those go to <game>/../build/verok-lift/variants.json,
-the lifter emits both versions, and the runtime picks one from NoMovies in nfs2se.ini.
+Not baked in: NoMovies (0x408202, 0x40d73b) and our cockpit view (0x44b486). Those go to
+<game>/../build/verok-lift/variants.json, the lifter emits both versions, and the runtime picks
+one from NoMovies and Cockpit in nfs2se.ini.
 
 Also writes build/verok-lift/seeds.txt: the exe code addresses nfs2se.p refers to (the return
 points of its hooks), which the lifter must treat as function starts. It also installs the
@@ -96,6 +97,14 @@ VEROK = [
 BPP_SITES = [0x407e6e, 0x40802c, 0x430232, 0x49afb7]
 # NoMovies=1 (0x10002180): whole instructions, both versions lifted (variants.json)
 NOMOVIES = [(0x408202, 5, "e8e9c00100", "9090909090"), (0x40d73b, 6, None, None)]
+# Our cockpit view (not Verok's): the view change f_0044B2E0 skips view 0 (in-car) on the 3dfx
+# exe only (NFS2SEN's has no such check). Both versions lifted; game.c picks one (Cockpit=1).
+# The other view-0 skips stay: split screen, and cars without a cockpit ([car+0x21c] >= 12).
+# 0x42a010 (set the 3D viewport) gives view 0 the car's cockpit window instead (rows 32-297 of
+# 480, 0x477700: the table at 0x4d980c), with black below where NFS2SEN draws the dashboard;
+# the 3dfx exe draws none. Full height: view 0 takes the normal viewport like the other views.
+COCKPIT = [(0x44b486, 2, "7507", "eb07"),      # jne 0x44b48f (view != 0) -> jmp
+           (0x42a020, 2, "7509", "eb09")]      # jne 0x42a02b (not view 0) -> jmp
 
 
 def pattern(img, base, pat, what):
@@ -253,6 +262,10 @@ def main():
         elif o.hex() != old:
             raise SystemExit(f"{at:#x}: {o.hex()} is not {old}")
         variants.append({"addr": f"{at:#x}", "len": n, "flag": "nomovies", "orig": o.hex(), "new": new})
+    for at, n, old, new in COCKPIT:
+        o = exe.get(at, n)
+        if o.hex() != old: raise SystemExit(f"{at:#x}: {o.hex()} is not {old}")
+        variants.append({"addr": f"{at:#x}", "len": n, "flag": "cockpit", "orig": o.hex(), "new": new})
 
     # ---- seeds: exe code addresses inside nfs2se.p (hook return points, direct calls)
     seeds = set()
@@ -306,10 +319,10 @@ def main():
     ini = os.path.join(game, "nfs2se.ini")
     with open(ini, "w", newline="\r\n") as fp:     # the page rewrites it (web/main.js patchIni); Resolution=1: the "desktop" is RT_SCREEN (game.c)
         fp.write("[NFS2SE]\nLanguage=english\nThrashDriver=glide3x\nWindowedMode=1\nSingleProcAffinity=0\n"
-                 "NoErrorReporting=1\nNoMovies=1\nResolution=1\nClassicTextures=0\nFog=1\nShading=1\nFiltering=1\n")
+                 "NoErrorReporting=1\nNoMovies=1\nResolution=1\nClassicTextures=0\nFog=1\nShading=1\nFiltering=1\nCockpit=1\n")
     print(f"nfs2se.exe: {len(VEROK)} Verok patches (nfs2se.p at {p_base:#x}), bpp {bpp}; SilentPatch:")
     for n in notes: print("  " + n)
-    print(f"variants: {len(variants)} (NoMovies), seeds: {len(seeds)} -> build/verok-lift/")
+    print(f"variants: {len(variants)} (NoMovies, Cockpit), seeds: {len(seeds)} -> build/verok-lift/")
     print(f"installed: nfs2se.exe nfs2se.p nfs2se.ini {os.path.relpath(drv, game)}/voodoo2a.dll+thrash.ini, " + ", ".join(copied))
 
 

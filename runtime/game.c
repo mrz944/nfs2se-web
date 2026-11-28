@@ -190,16 +190,21 @@ void __wrap_f_0045BB50(CPU *c) {
     G[CONTROLS] = (uint8_t)(int8_t)s;
 }
 
-/* Verok's NoMovies (nfs2se.ini, written by the page): its patch is two whole instructions the
- * lifter emits both ways (tools/verok-patch.py variants.json), and this picks one. */
-int g_variant_nomovies = 1;
+/* Verok's NoMovies and our Cockpit (nfs2se.ini, written by the page): each is a patch of whole
+ * instructions the lifter emits both ways (tools/verok-patch.py variants.json), and this picks
+ * one. Cockpit=1 lets the view change reach the in-car view (view 0). */
+int g_variant_nomovies = 1, g_variant_cockpit = 0;
 void verok_init(void) {
     char p[1100]; snprintf(p, sizeof p, "%s/nfs2se.ini", g_game_dir);
     FILE *f = fopen(p, "r"); char l[256];
-    while (f && fgets(l, sizeof l, f))
-        if (!strncasecmp(l, "NoMovies", 8)) { const char *e = strchr(l, '='); if (e) g_variant_nomovies = atoi(e + 1) != 0; }
+    while (f && fgets(l, sizeof l, f)) {
+        const char *e = strchr(l, '=');
+        if (!e) continue;
+        if (!strncasecmp(l, "NoMovies=", 9)) g_variant_nomovies = atoi(e + 1) != 0;
+        if (!strncasecmp(l, "Cockpit=", 8)) g_variant_cockpit = atoi(e + 1) != 0;
+    }
     if (f) fclose(f);
-    rt_log("nfs2se.ini: NoMovies=%d", g_variant_nomovies);
+    rt_log("nfs2se.ini: NoMovies=%d Cockpit=%d", g_variant_nomovies, g_variant_cockpit);
     /* RT_SCREEN=WxH (the page: one of the renderer's modes, glide.c res_w/res_h, with the
      * window's shape): the size of this PC's desktop. With Resolution=1 ("by desktop") in
      * nfs2se.ini, Verok's nfs2se.p picks that mode and sets the FOV for its aspect. */
@@ -211,8 +216,18 @@ void verok_init(void) {
     }
 }
 
+/* The per-player camera (0x110 bytes each): byte +8 is the view, 0 in-car, 1-3 chase/far/bumper
+ * (0xb/0xc around the start). */
+#define CAMERA 0x4d5c74u
+static void view_watch(void) {
+    static int last = -1;
+    int v = G[CAMERA + 8];
+    if (v != last) { rt_log("game: view %d", v); last = v; }
+}
+
 void game_frame(void) {
     { void verok_patch_check(void); verok_patch_check(); }
+    view_watch();
     set_player_name();
     unlock_all();
     catch_up_off();
