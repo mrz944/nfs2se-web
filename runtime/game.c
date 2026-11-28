@@ -192,8 +192,10 @@ void __wrap_f_0045BB50(CPU *c) {
 
 /* Verok's NoMovies and our Cockpit (nfs2se.ini, written by the page): each is a patch of whole
  * instructions the lifter emits both ways (tools/verok-patch.py variants.json), and this picks
- * one. Cockpit=1 lets the view change reach the in-car view (view 0). */
-int g_variant_nomovies = 1, g_variant_cockpit = 0;
+ * one. Cockpit=1 lets the view change reach the in-car view (view 0); Dashboard=1 draws the
+ * dashboard under its windshield (dash.c), Dashboard=0 makes the view fill the screen. */
+extern int g_dash_on;
+int g_variant_nomovies = 1, g_variant_cockpit = 0, g_variant_cockpitfull = 0;
 void verok_init(void) {
     char p[1100]; snprintf(p, sizeof p, "%s/nfs2se.ini", g_game_dir);
     FILE *f = fopen(p, "r"); char l[256];
@@ -202,9 +204,11 @@ void verok_init(void) {
         if (!e) continue;
         if (!strncasecmp(l, "NoMovies=", 9)) g_variant_nomovies = atoi(e + 1) != 0;
         if (!strncasecmp(l, "Cockpit=", 8)) g_variant_cockpit = atoi(e + 1) != 0;
+        if (!strncasecmp(l, "Dashboard=", 10)) g_dash_on = atoi(e + 1) != 0;
     }
     if (f) fclose(f);
-    rt_log("nfs2se.ini: NoMovies=%d Cockpit=%d", g_variant_nomovies, g_variant_cockpit);
+    g_variant_cockpitfull = g_variant_cockpit && !g_dash_on;   /* no dashboard: the in-car view fills the screen */
+    rt_log("nfs2se.ini: NoMovies=%d Cockpit=%d Dashboard=%d", g_variant_nomovies, g_variant_cockpit, g_dash_on);
     /* RT_SCREEN=WxH (the page: one of the renderer's modes, glide.c res_w/res_h, with the
      * window's shape): the size of this PC's desktop. With Resolution=1 ("by desktop") in
      * nfs2se.ini, Verok's nfs2se.p picks that mode and sets the FOV for its aspect. */
