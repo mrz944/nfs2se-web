@@ -213,15 +213,20 @@ Find each one by its byte pattern around the old address, and log loudly when on
   - Checked natively: with `Cockpit=1`, C cycles 2 → 3 → 0 → 1. With `Cockpit=0`, it cycles 3 → 1 → 2 as before. 0 patch mismatches.
 - **Page:** the "In-car view" setting (on by default) writes `Cockpit` into nfs2se.ini. Checked in headless Brave: the page writes `Cockpit=1` and the game reads it.
 - **Known gap:** a view saved as 0 in the config stays in-car after the setting is turned off, until C is pressed (`f_0044B5B0`, which sets the saved view, has no unconditional skip).
-- **Dashboard, next:** `GAMEDATA/DASHHUD/PC/DSH00–11.QFS` (+ `DSH02MPH`, `DSH07HD.FSH`) are refpack FSH files:
-  - 'dash' 640×480, 8-bit;
-  - 'mirr' / 'mir1' 110×81;
-  - eleven 405×218 wheel frames at (117,262);
-  - 'whel' 126×253;
-  - 'bit1' / 'bit2', 'mapp', 'logo';
-  - '!pal' (type 0x2a).
-  
-  The overlay has to be drawn by the runtime, since the 3dfx exe has no code for it. The needles still need to be found in NFS2SEN.
+- **Dashboard: done** (`runtime/dash.c`). The 3dfx exe still has the in-car view's windshield window, but the code that drew the dashboard under it was compiled out; only its strings are left. The runtime draws it again from the player's own `GAMEDATA/DASHHUD/PC/DSHnn.QFS` (nn = the car model, `[[car+0x21c]]`, 0–11). Nothing from those files is in the repo.
+  - **Loading:** through the game's own loader `0x488064` (NFS2SEN `0x47bdc4`), called from the wrapped `0x477700` (`--wrap=f_00477700`, build.sh/build-web.sh) while the game sets up the in-car view. That handles both packings: refpack (`0x10FB`) and EA Huffman (`0x30FB`, DSH02/DSH02MPH/DSH09). The block is freed with `0x4848fc`.
+  - **Drawing:** in `grBufferSwap` (glide.c `dash_overlay`), as textured quads in texture slots the Glide cache never hands out (`glide_ovl_*`), over the frame:
+    - 'dash' from its first see-through row down, so the game's top bar stays visible;
+    - in widescreen, the dash's outer 12 columns stretched to the sides;
+    - one of the eleven wheel pictures, from `[car+0x2e4]` (−124 full left … 124), nearest of ±0/4/12/18/27/38°;
+    - two needles (our colour), as NFS2SEN computes them. The 0x7c block attached to 'dash' holds 29 points: the rev-counter centre and 11 tips (0–10 × 1000 rpm), then the speedometer centre and 16 tips. The step is rpm·65/65536 (`[car+0x2f0]`) and |speed|·0x1eb8/65536 (`[car+0x2b8]`, 16.16), and the angle and radius are interpolated between the two neighbouring tips.
+  - **Variants:** `cockpit` (0x44b486) and `cockpitfull` (0x42a020) are now separate. `Dashboard=1` (default) keeps the cockpit window, so the horizon is right for the windshield; `Dashboard=0` makes the in-car view fill the screen.
+  - **Checked natively:** cars 0, 2, 9 and 11, the last three with `RT_DASH_CAR=n` (test only). The wheel turns, and the needles follow rpm and speed.
+  - **Known gaps:**
+    - car 4's dashboard is digital: its picture and wheel show, but not its readouts (NFS2SEN mode 4: digit positions instead of needles);
+    - the game's bottom HUD (record, map) is under the dashboard;
+    - `DSH02MPH` and `DSH07HD.FSH` are unused.
+- **Page:** "Dashboard" setting (on by default) → `Dashboard` in nfs2se.ini.
 
 ## P5: tests
 
