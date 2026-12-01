@@ -1006,7 +1006,8 @@ function setupTouch(mod, canvas, push, keyIndex) {
 // slider, -1..1), 32 buttons and the hat. So the game's default joystick setup (steer on X, gas
 // and brake on Y) drives at once:
 //   standard pads: X = left stick, Y = brake - gas (the triggers; else the stick), Z = gas,
-//     Rz = brake (to map them apart), Rx/Ry = right stick; buttons A B X Y LB RB Back Start LS RS
+//     Rz = brake (to map them apart), Rx/Ry and the two sliders = right stick (the game reads X Y Z
+//     Rz and the sliders, its axes 0-5: the right stick is its axes 4 and 5); buttons A B X Y LB RB Back Start LS RS
 //     LT RT (the d-pad is the hat and the arrow keys, not buttons); Start pauses
 //   wheels: X = the wheel; pedals (axes resting at an end) go 0..1 from rest, the first two also
 //     as Y (brake - gas) and alone as Z / Rz; the rest pass through.
@@ -1032,6 +1033,7 @@ function padState(p) {
   if (p.mapping === 'standard') {
     const gas = bv(7), brake = bv(6);
     axes[0] = ax(0); axes[1] = clamp1(ax(1) + brake - gas); axes[2] = gas; axes[3] = ax(2); axes[4] = ax(3); axes[5] = brake;
+    axes[6] = ax(2); axes[7] = ax(3);                              // the right stick again: the game reads the sliders, not Rx/Ry
     // not the d-pad (12-15) or Guide (16): the game's menus take any controller button as Enter, so the
     // d-pad stepping through a menu opened every item it passed. The d-pad reaches the game as the
     // arrow keys (writePads) and the hat, which the menus ignore.
