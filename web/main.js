@@ -1690,7 +1690,7 @@ function reportLap(track, flags, code, lap, laps, ticks) {
   const race = races.forLap(track, flags, lap, laps);
   // with the player key: the lap is the player's, under its name on the server (players.mjs)
   fetch('__lap', { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
-    body: JSON.stringify({ n, k: me.k || undefined, s: logSession, race: race.id, track, f, v: 2, car, lap, laps, ticks, b: buildInfo?.built || '' }) })
+    body: JSON.stringify({ n, k: me.k || undefined, s: logSession, race: race.id, track, f, v: 2, car, lap, laps, ticks, b: buildInfo?.built || '', x: (buildInfo?.exe_sha256 || '').slice(0, 8) }) })
     .then(async (r) => {
       const d = await r.json().catch(() => null);
       if (!r.ok) {

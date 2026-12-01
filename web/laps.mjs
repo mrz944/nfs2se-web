@@ -23,6 +23,8 @@
 // A replay played in the game isn't a race: builds before 2026-11-19 sent its laps as the
 // watcher's (runtime/game.c now doesn't). A race whose every lap is, to the tick, the same lap of
 // an earlier race (same track, settings and car) is such a replay, and doesn't count (copies).
+// Each lap also keeps the start of the game exe's sha256 (x): laps from Verok's patch (nfs2se.exe,
+// docs/verok-plan.md) stay on the same boards, but can be told apart if that ever turns out to matter.
 import { appendFileSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { badName, cleanName, clientIp, foreignOrigin } from './relay.mjs';
@@ -140,7 +142,7 @@ export function createLaps(dir, players) {
       } else if (players.nameState(n).state === 'taken') { send(409, { error: 'taken' }); return; }
       if (!m.v && api.racing(n)) m.f |= FLAG.catchUp;      // an older page, in an online race
       const race = typeof m.race === 'string' && /^[a-z0-9]{8,16}$/.test(m.race) ? m.race : null;
-      const r = { t: Date.now(), n, ...(p ? { p } : {}), ...(race ? { race } : {}), track: m.track, f: m.f, car: m.car, ticks: m.ticks, lap: m.lap, laps: m.laps, b: String(m.b || '').slice(0, 24) };
+      const r = { t: Date.now(), n, ...(p ? { p } : {}), ...(race ? { race } : {}), track: m.track, f: m.f, car: m.car, ticks: m.ticks, lap: m.lap, laps: m.laps, b: String(m.b || '').slice(0, 24), ...(/^[0-9a-f]{8}$/.test(m.x || '') ? { x: m.x } : {}) };
       const o = owner(r), had = o && boards().get(boardKey(r))?.get(o);
       try { appendFileSync(join(dir, `laps-${new Date().toISOString().slice(0, 7)}.jsonl`), JSON.stringify(r) + '\n'); } catch (e) { console.log('[laps] write failed:', e.message); }
       keep(r);
