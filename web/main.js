@@ -5,7 +5,7 @@
 //  3. Each animation frame we upload the shared framebuffer to WebGL; input goes
 //     into a lock-free ring; audio comes out of a ring through an AudioWorklet.
 
-import { setupMods, moddedPaths, forgetMods, modsSettled } from './mods.js';
+import { setupMods, moddedPaths, forgetMods, modsSettled, originalFile } from './mods.js';
 import { openWritable, writeFile } from './opfs.js';
 import { WORDS } from './words.js';
 import { raceTracker, sendLateReplay, watchReplay } from './replay-watch.js';
@@ -200,13 +200,25 @@ async function importPack(base) {
     throw new Error(`The hosted game files don't match this build (nfs2se.exe ${idx.exe_sha256.slice(0, 12)}…, build expects ${buildInfo.exe_sha256.slice(0, 12)}…).`);
   const root = await navigator.storage.getDirectory();
   let dir = await gameDir(true);
-  if ((await readText(dir, '.pack-id')) !== idx.id) {               // other or no earlier download: start clean
+  // a whole earlier pack that this one has an update from (tools/pack-game.mjs --from): only the
+  // changed files come, and the player's saves, settings and mods stay. .pack-update marks one
+  // under way (the folder is then half old, half new, and not playable until it's done).
+  const had = await readText(dir, '.pack-id');
+  const upd = had && had !== idx.id && idx.updates?.[had]
+    && ((await readText(dir, '.download-complete')) || (await readText(dir, '.pack-update')) === idx.id) ? idx.updates[had] : null;
+  if (upd) {
+    await writeText(dir, '.pack-update', idx.id);
+    await dir.removeEntry('.download-complete').catch(() => {});
+    log(`game pack ${had} -> ${idx.id}: the update, ${upd.chunks.reduce((s, c) => s + c.files.length, 0)} files`);
+  } else if (had !== idx.id) {                                        // other or no earlier download: start clean
     await root.removeEntry(GAME_DIR, { recursive: true }).catch(() => {});
     dir = await gameDir(true);
     await writeText(dir, '.pack-id', idx.id);
   }
+  const list = upd ? upd.chunks : idx.chunks, gzAll = list.reduce((s, c) => s + c.gz, 0);
+  const modded = upd ? await moddedPaths(dir) : new Set();           // files mods replaced: updated in their backups
   const doneChunks = new Set(((await readText(dir, '.pack-done')) || '').split(',').filter(Boolean));
-  const todo = idx.chunks.filter((c) => !doneChunks.has(c.name));
+  const todo = list.filter((c) => !doneChunks.has(c.name));
   const sizeOf = (cs) => cs.reduce((s, c) => s + c.files.reduce((t, f) => t + f[1], 0), 0);
   const need = sizeOf(todo), total = sizeOf(idx.chunks), gzLeft = todo.reduce((s, c) => s + c.gz, 0);
   // room for it? Private and incognito windows get little storage, and a full disk fails late:
@@ -240,26 +252,26 @@ async function importPack(base) {
     return d;
   };
   const t0 = performance.now();
-  let got = idx.chunks.filter((c) => doneChunks.has(c.name)).reduce((s, c) => s + c.gz, 0), fresh = 0, file = '';
-  Object.assign(dl, { state: 'downloading', got, total: idx.gz });
+  let got = list.filter((c) => doneChunks.has(c.name)).reduce((s, c) => s + c.gz, 0), fresh = 0, file = '';
+  Object.assign(dl, { state: 'downloading', got, total: gzAll });
   $('progress').hidden = false;
   const rate = () => fresh / Math.max((performance.now() - t0) / 1000, 0.5);
   const show = () => {
     dl.got = got;
-    $('progress').value = got / idx.gz;
+    $('progress').value = got / gzAll;
     const secs = (performance.now() - t0) / 1000;
-    status(`Downloading the game files… ${(got / MB).toFixed(0)} / ${(idx.gz / MB).toFixed(0)} MB` + (secs > 2 && rate() > 0 ? ` · ${(rate() / MB).toFixed(1)} MB/s` : '')
+    status(`${upd ? 'Updating' : 'Downloading'} the game files… ${(got / MB).toFixed(upd ? 1 : 0)} / ${(gzAll / MB).toFixed(upd ? 1 : 0)} MB` + (secs > 2 && rate() > 0 ? ` · ${(rate() / MB).toFixed(1)} MB/s` : '')
       + (onPhone() ? ' · Keep this page open: it carries on where it stopped.' : ''));
   };
-  if (got) log(`game pack ${idx.id}: resuming, ${doneChunks.size}/${idx.chunks.length} chunks already here`);
+  if (got) log(`game pack ${idx.id}: resuming, ${list.length - todo.length}/${list.length} chunks already here`);
   // the screen stays on while it downloads (a locked phone stops it); asked again after the page was away
   let lock = null;
   const wake = async () => { if (document.hidden || !navigator.wakeLock) return; try { lock = await navigator.wakeLock.request('screen'); } catch {} };
   document.addEventListener('visibilitychange', wake); wake();
-  const ticker = setInterval(() => log(`download: ${(got / MB).toFixed(0)}/${(idx.gz / MB).toFixed(0)} MB, ${doneChunks.size}/${idx.chunks.length} chunks, ${(rate() / MB).toFixed(1)} MB/s${document.hidden ? ', page hidden' : ''}`), 10000);
+  const ticker = setInterval(() => log(`download: ${(got / MB).toFixed(0)}/${(gzAll / MB).toFixed(0)} MB, ${list.filter((c) => doneChunks.has(c.name)).length}/${list.length} chunks, ${(rate() / MB).toFixed(1)} MB/s${document.hidden ? ', page hidden' : ''}`), 10000);
   const WAITS = [2, 5, 15, 30, 60];                         // seconds before each retry of a chunk
   try {
-    for (const c of idx.chunks) {
+    for (const c of list) {
       if (doneChunks.has(c.name)) continue;
       let lastErr = null;
       for (let attempt = 0; ; attempt++) {
@@ -274,7 +286,8 @@ async function importPack(base) {
           const pull = async () => { const { done, value } = await rd.read(); if (done) throw new Error(`${c.name}: ended early`); buf = buf.length ? concat(buf, value) : value; };
           for (const [path, size] of c.files) {
             file = path;
-            const fh = await (await subdir(path)).getFileHandle(path.split('/').at(-1), { create: true });
+            const orig = modded.has(path.toLowerCase()) ? await originalFile(dir, path.toLowerCase()) : null;
+            const fh = await (orig ? orig.dir : await subdir(path)).getFileHandle(orig ? orig.name : path.split('/').at(-1), { create: true });
             const isIni = path.toLowerCase() === 'nfs2se.ini', ini = [];
             w = await openWritable(fh);
             let left = size;
@@ -315,7 +328,7 @@ async function importPack(base) {
         // storage refusing the files (Safari words it "unknown transient reason (e.g. out of memory)")
         const full = /QuotaExceeded|UnknownError|NoModificationAllowed|InvalidState/.test(err.name) ? ' The browser would not store the files: free some disk space, leave private browsing, or close other tabs with this page.' : '';
         const out = new Error(`Download failed: ${err.message}.${full} Reload to continue where it stopped.`);
-        out.info = { name: err.name, chunk: c.name, file, free_mb: Math.round(free), hidden: document.hidden, pct: Math.floor(got / idx.gz * 100) };
+        out.info = { name: err.name, chunk: c.name, file, free_mb: Math.round(free), hidden: document.hidden, pct: Math.floor(got / gzAll * 100), ...(upd ? { update: had } : {}) };
         throw out;
       }
     }
@@ -325,9 +338,19 @@ async function importPack(base) {
     lock?.release().catch(() => {});
   }
   for (const d of idx.dirs || []) await subdir(d + '/');
-  log(`game pack ${idx.id}: ${(fresh / MB).toFixed(0)} MB in ${((performance.now() - t0) / 1000).toFixed(0)} s`);
+  if (upd) {
+    for (const p of upd.remove || []) {
+      if (modded.has(p.toLowerCase())) continue;
+      try { const parts = p.split('/'); let d = dir; for (const q of parts.slice(0, -1)) d = await d.getDirectoryHandle(q); await d.removeEntry(parts.at(-1)); } catch {}
+    }
+    // the new pack, whole: what checkPack and a later update go by
+    await writeText(dir, '.pack-done', idx.chunks.map((c) => c.name).join(','));
+    await writeText(dir, '.pack-id', idx.id);
+    for (const f of ['.pack-update', '.pack-checked']) await dir.removeEntry(f).catch(() => {});
+  }
+  log(`game pack ${idx.id}${upd ? ` (update from ${had})` : ''}: ${(fresh / MB).toFixed(upd ? 1 : 0)} MB in ${((performance.now() - t0) / 1000).toFixed(0)} s`);
   await writeText(dir, '.download-complete', 'complete');
-  dl.state = 'done'; dl.got = idx.gz;
+  dl.state = 'done'; dl.got = gzAll;
   $('progress').hidden = true;
   // keep the files: Safari otherwise deletes a site's storage after 7 days without a visit. Not on
   // Firefox, which asks the visitor about it (and keeps them anyway unless the disk runs full).

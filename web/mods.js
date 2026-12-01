@@ -125,6 +125,17 @@ export async function moddedPaths(root) {
   for (const m of Object.values(s.installed)) for (const f of m.files) out.add(f.p);
   return out;
 }
+// Where a game pack update (web/main.js importPack) writes a file a mod replaced or added: the
+// backup of the first mod on it, so the mod stays and switching it off brings the new file back.
+export async function originalFile(root, p) {
+  const state = await readState(root);
+  const first = Object.entries(state.installed).filter(([, m]) => m.files.some((f) => f.p === p)).sort((a, b) => a[1].at - b[1].at)[0];
+  if (!first) return null;
+  const [key, m] = first, f = m.files.find((x) => x.p === p), parts = p.split('/');
+  if (!f.b) { f.b = true; await writeState(root, state); }       // a file the mod added: now the game has one too
+  const backups = await backupDir(root, key, true), had = await fileAt(backups, p);
+  return had ? { dir: had.dir, name: had.name } : { dir: await openDir(backups, parts.slice(0, -1), true), name: parts.at(-1) };
+}
 // the game files were downloaded again: the mods (and their backups) are gone with them
 export async function forgetMods(root) { await root.removeEntry(MODS_DIR, { recursive: true }).catch(() => {}); }
 
