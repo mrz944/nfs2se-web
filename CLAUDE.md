@@ -1,20 +1,28 @@
-# nfs2-webgl staging (branch `verok-patch`)
+# nfs2-webgl
 
-This folder is a git worktree of `../nfs2-webgl`, which is `main` and production. It runs the **staging** server for **staging.nfs2se.xyz**. The work here: rebuild the game on Verok's patch v1.0.5. **The plan is `docs/verok-plan.md`: follow it phase by phase (P0 first).**
+NFS II SE in the browser: the game's exe, statically recompiled, on Verok's patch v1.0.5 with SilentPatch (`docs/verok-plan.md`, phase by phase; P0–P4 done). Two checkouts:
 
-## Layout
+- **`../nfs2-webgl`**: `main` and **production** (nfs2se.xyz, port 8092).
+- **`../nfs2-webgl-staging`**: a git worktree of it, branch `verok-patch` (or the next staging branch), running **staging** (staging.nfs2se.xyz, port 8093). Bring later main changes over with `git merge main`.
 
-- Branch `verok-patch`, made from `main` at f046dd7, so it has everything main had up to then. Bring later main changes over with `git merge main`.
+Know which one you are in (`git branch --show-current`). "Layout (staging)" and the staging commands below are about the worktree.
+
+## Layout (staging)
+
+- `verok-patch` was made from `main` at f046dd7.
 - Copies of production's untracked files (btrfs reflinks):
   - `game/` (the retail game; the patch files go here, never into ../nfs2-webgl/game);
   - `.venv/`;
-  - `gen/` (lifted from NFS2SEA.EXE);
+  - `gen/` (relifted from Verok's nfs2se.exe; the NFS2SEA lift is in build/old-nfs2sea/);
   - `web/dist/`;
   - `build/missing.txt`.
 - `build/` is staging's own data: logs, laps, players, analytics and push keys, separate from production.
 - No `web/game-source.json`: production's R2 pack only allows the nfs2se.xyz origin (docs/r2.md), so staging serves its own `game/` folder.
+- Production after the merge: the steps are in docs/verok-plan.md, "P6: rollout" (the patch into its `game/`, a relift, the new R2 pack).
 
 ## Running (the user starts everything; never start or restart servers or cloudflared yourself)
+
+Production's server (port 8092) and its tunnel "nfs2se-web" are the user's. Staging:
 
 `tools/staging.sh` (like nfs3's): staging has its **own tunnel "nfs2se-staging"**, apart from production's "nfs2se-web".
 
@@ -28,12 +36,13 @@ tools/staging.sh tunnel              # cloudflared for staging only (build/cloud
 - Ports: production NFS2 8092, staging 8093, NFS3 8080 (NFS3 staging 8098), NFS4 8084.
 - Private test servers on 8097 are fine, as long as they use `--data <scratch dir>` and are stopped afterwards. Don't stop them with `pkill -f "serve.mjs 8097"`: the pattern matches the shell running that command, so it kills itself. Use `timeout` instead.
 - `web/index.html` and `web/main.js` here are served live on staging as soon as they're saved, and `./build-web.sh game` updates staging's `web/dist`. Production is not touched either way, but tell the user what changed.
-- `serve.mjs --staging` and `tools/staging.sh` are staging-only changes. They are uncommitted until the user asks; if the branch is merged into main later, they can stay (both are off unless `--staging` is passed).
+- `serve.mjs --staging` and `tools/staging.sh` are only for staging; in production's checkout they do nothing unless `--staging` is passed.
 
 ## Rules from the user
 
 - Commit and push only when asked. No Claude co-author line in commits or PRs.
-- Never touch production (`../nfs2-webgl`: its web/, game/ and build/ data) from here. Merging into main happens only when the user says so.
+- From the staging worktree, never touch production (`../nfs2-webgl`: its web/, game/ and build/ data). Merging into main happens only when the user says so.
+- In production's checkout, `web/index.html` and `web/main.js` are live for every player as soon as they're saved: change them only for a task there, and tell the user.
 - Cloudflare: use the binary in `../nfs2-webgl/build/bin/cloudflared`, not nfs3's. Don't create services, tunnels or DNS records yourself: the user runs `tools/staging.sh tunnel-setup`, and you give them any other commands.
 - Names stay at most 8 characters (the game's limit).
 - In native tests, back up `game/FEDATA/PC/CONFIG` first and restore it afterwards. Remove test files afterwards (`game/replay.rpy`, test saves).
