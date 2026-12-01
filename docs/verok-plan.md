@@ -243,6 +243,40 @@ Find each one by its byte pattern around the old address, and log loudly when on
 - Lap records: widescreen/FOV doesn't change physics, so laps stay on the same boards. Mark laps with the exe for a while, in case it turns out to matter.
 - Then What's New (`web/changelog.json`) and the merge into `main`, both only when the user says so.
 
+### Merge prep (2026-11-30)
+
+- **The game pack, as an update:** a new pack used to mean that every browser deleted its game folder (saves, settings and mods with it) and downloaded all 467 MB again. `tools/pack-game.mjs --from <old pack>` now also writes an update (`up-<old id>-NNN.gz` and `updates` in index.json), and `importPack` (main.js) applies it to a browser with the whole old pack. Files a mod replaced are updated in the mod's backup (mods.js `originalFile`). The pack tool checks `nfs2se.exe` and `nfs2se.p` now, not NFS2SEA.EXE.
+  - The pack is ready in staging's `build/r2/d06d3fdb9dd83230`: the full pack (1027 files, 467 MB gzip) plus the update from production's `0be776019f6f3ff0`: 22 files (nfs2se.exe, nfs2se.p, nfs2se.ini, the renderer, the text files, ENETWORK/EMODEM.QFS, the 3TRnn.HRZ), 1.2 MB gzip.
+  - Checked in headless Brave against a private server: the old pack downloaded first, then the new one updated it in under a second; the game started on Verok's exe with 0 patch mismatches; a reload found no damaged files.
+- **The damaged-files check** (`checkPack`) left nfs2se.ini in, which `patchIni` rewrites: every browser would have downloaded everything again after the first start. It and the player's own folders (`FEDATA/PC/CONFIG`, `SAVE`, `STATS`) are left out now.
+- **Online:** nothing to do; rooms already take only pages of the same build (`net.build` = build time + exe hash).
+- **Lap records:** each lap keeps the first 8 hex digits of the exe's sha256 (`x`), on the same boards.
+- **Builds on production's checkout:** its `gen/` still has the NFS2SEA lift. `build.sh` moves lifts of modules it doesn't build any more to `build/old-gen/`, and `build-web.sh` runs `build.sh` when `gen/modules.c` isn't the four-module one. The two addresses staging found at run time (`build/missing.txt`, untracked) are seeds in `tools/verok-patch.py` now.
+- **CLAUDE.md** is written for both checkouts (main has none).
+
+### Rollout steps (only when the user says so; Verok's permission first)
+
+The user runs these; the order keeps the time where production's page and its build disagree down to seconds.
+
+1. Staging: `./build-web.sh game` if the runtime changed since the last web build (`web/dist/build-info.json`), and check staging once more.
+2. Upload the pack (staging checkout): `tools/r2-upload.sh nfs2se-files build/r2/d06d3fdb9dd83230`. Old pages are not affected yet.
+3. Production (`../nfs2-webgl`), back to back:
+   ```sh
+   git merge --ff-only verok-patch                 # main has nothing of its own since f046dd7
+   cp -a ../nfs2-webgl-staging/web/dist/. web/dist/   # the same code, built from the same nfs2se.exe
+   echo '{ "url": "https://r2.nfs2se.xyz/nfs2se/d06d3fdb9dd83230/" }' > web/game-source.json
+   ```
+   Then restart production's server, so serve.mjs, relay.mjs and laps.mjs are the new ones.
+4. Production's own game folder and lift (for `--game`, the native harness and later builds):
+   ```sh
+   cp -a ../nfs2-webgl-staging/build/verok build/      # the unpacked patch (third-party: python -I only)
+   .venv/bin/python -I tools/verok-patch.py build/verok/nfs2_se_patch_1.05 game
+   RELIFT=1 ./build.sh game                            # gen/nfs2sea -> build/old-gen/
+   ./build-web.sh game                                 # should give the same exe_sha256 as staging's
+   ```
+5. What's New (`web/changelog.json`, drafted on the branch) and the Discord post (the user runs it).
+6. After a few days: delete `nfs2se/0be776019f6f3ff0/` from the bucket.
+
 ## Open questions for the user
 
 - Verok's permission to serve his files to every visitor (Patreon / VOGONS). Ask him before production.
