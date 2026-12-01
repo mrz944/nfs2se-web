@@ -361,7 +361,8 @@ async function importPack(base) {
 const exact = (u) => (u.byteOffset === 0 && u.byteLength === u.buffer.byteLength ? u : u.slice());
 // Downloads made by Safari before that fix have files of the wrong size: compare every file with
 // the pack index once per pack, and download again if any is off (files the page or the game
-// rewrites, the track copies in gamedata/tmptrk and the saved settings, are left out).
+// rewrites, the track copies in gamedata/tmptrk, the saved settings and records and nfs2se.ini, which
+// patchIni rewrites, are left out).
 async function checkPack() {
   try {
     if (!(await hasGame())) return;
@@ -374,7 +375,7 @@ async function checkPack() {
     let bad = 0, first = '';
     const modded = await moddedPaths(d);                               // files mods replaced (mods.js)
     for (const c of idx.chunks) for (const [path, size] of c.files) {
-      if (/^gamedata\/(tmptrk|config)\//i.test(path) || modded.has(path.toLowerCase())) continue;
+      if (/^(gamedata\/tmptrk|fedata\/pc\/(config|save|stats))\/|^nfs2se\.ini$/i.test(path) || modded.has(path.toLowerCase())) continue;
       const parts = path.split('/');
       let ok = false;
       try { let h = d; for (const p of parts.slice(0, -1)) h = await h.getDirectoryHandle(p); ok = (await (await h.getFileHandle(parts.at(-1))).getFile()).size === size; } catch {}
