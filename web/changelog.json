@@ -2,7 +2,7 @@
   "game": "NFS II SE",
   "about": "What changed on nfs2se.xyz, day by day. Kinds: new, improved, fixed. Days run 05:00 to 05:00 Polish time. nfs3-webgl's tools/discord/changelog.mjs posts them to Discord.",
   "days": [
-    { "date": "2026-11-30", "items": [
+    { "date": "2026-12-01", "items": [
       ["new", "The game now runs on Verok's NFS II SE patch (v1.0.5), with SilentPatch on top. Thanks to Verok and to the SilentPatch authors: they're credited under Original Game · Our Work."],
       ["new", "Widescreen: the race fills a wide window (16:9 or 16:10) with a wider view instead of black bars. Game Settings → Widescreen turns it off."],
       ["new", "In-car view: press C until you're behind the wheel. Your car's own dashboard is shown, with a steering wheel that turns and working rev counter and speedometer. Game Settings → In-car view and Dashboard. Not in split screen."],
