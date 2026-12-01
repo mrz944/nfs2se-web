@@ -283,6 +283,9 @@ def main():
         if d[o] in (0xE8, 0xE9):
             v = (tva + o + 5 + struct.unpack_from("<i", d, o + 1)[0]) & 0xFFFFFFFF
             if lo <= v < hi: seeds.add(v)
+    # code the lift's scan misses, found at run time on staging ("call to unlifted code", build/missing.txt,
+    # which is untracked): kept here so a fresh checkout (production's) lifts them too
+    seeds.update((0x49d850, 0x4b8dc3))
     with open(os.path.join(lift_dir, "seeds.txt"), "w") as fp:
         fp.write("".join(f"{v:08x}\n" for v in sorted(seeds)))
     json.dump({"p_base": f"{p_base:#x}", "bpp": bpp, "variants": variants, "silentpatch": notes},

@@ -13,6 +13,12 @@ SEEDS=""; [ -f build/missing.txt ] && SEEDS="--seeds build/missing.txt"
 MODULES="nfs2se:nfs2se.exe:400000 eacsnd:EACSND.DLL:b00000 nfs2sep:nfs2se.p:c00000 voodoo2a:DRIVERS/GLIDE3X/voodoo2a.dll:d00000"
 [ -f "$GAME/nfs2se.p" ] && [ -f build/verok-lift/variants.json ] || {
   echo "no patched game in $GAME: run .venv/bin/python -I tools/verok-patch.py <unpacked patch> $GAME"; exit 1; }
+# lifts of modules that aren't in MODULES any more (NFS2SEA.EXE's, from before Verok's patch) would be
+# compiled and linked with the rest: moved out of the way
+for d in gen/*/; do
+  [ -d "$d" ] || continue; d=${d%/}; case " $(for m in $MODULES; do printf '%s ' "${m%%:*}"; done)" in *" ${d#gen/} "*) continue;; esac
+  mkdir -p build/old-gen; rm -rf "build/old-gen/${d#gen/}"; mv "$d" build/old-gen/; echo "$d: not lifted any more, moved to build/old-gen/"
+done
 for m in $MODULES; do
   n=${m%%:*}; r=${m#*:}; pe=${r%%:*}; base=${r##*:}
   # the exe: the return points of nfs2se.p's hooks, and the NoMovies variants (tools/verok-patch.py)
