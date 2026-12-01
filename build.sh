@@ -45,5 +45,6 @@ ls gen/*/*.c gen/modules.c runtime/*.c | xargs -P"$(nproc)" -I{} sh -c '
   d=$(dirname {}); inc=""; [ "$d" != runtime ] && inc="-I$d"
   o='"$OBJ"'/$(echo {} | tr / _ | sed "s/\.c$/.o/")
   if [ ! -f "$o" ] || [ {} -nt "$o" ] || [ runtime/cpu.h -nt "$o" ] || [ runtime/rt.h -nt "$o" ]; then clang '"$CFLAGS"' $inc -c {} -o "$o" || exit 255; fi'
-clang $OBJ/*.o -o $OUT -Wl,--wrap=f_0045BB50 -Wl,--wrap=f_00477700 -lm -lpthread $(pkg-config --libs sdl2) -lGLESv2 -lEGL
+# only the objects of today's sources: an old lift's (gen/nfs2sea, moved to build/old-gen) stay out
+clang $(ls gen/*/*.c gen/modules.c runtime/*.c | tr / _ | sed "s|^|$OBJ/|; s/\.c$/.o/") -o $OUT -Wl,--wrap=f_0045BB50 -Wl,--wrap=f_00477700 -lm -lpthread $(pkg-config --libs sdl2) -lGLESv2 -lEGL
 echo "built $OUT"
