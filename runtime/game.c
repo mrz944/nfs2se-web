@@ -229,11 +229,42 @@ static void view_watch(void) {
     if (v != last) { rt_log("game: view %d", v); last = v; }
 }
 
+/* Controls for a controller: when the game found one at start and player 1's controls are still
+ * the keyboard defaults, they go to the controller, so it drives without a trip to Options >
+ * controls > setup. Player 1's table is the settings block's +0x6c (config.dat's 0x6c), 10 entries
+ * of 4 bytes, in this order: steer left, steer right, accelerate, brake, look behind, camera,
+ * handbrake, horn, shift up, shift down. An entry is a key (04 scancode 00 vk), a button
+ * (02 n 00 00) or an axis (01 dir threshold axis: dir 00 = below 0x68, ff = above 0x98 on the
+ * game's 0..255 scale; axis 0 X, 2 Z, 3 Rz). Found by snapshotting memory while mapping each
+ * control in the setup screen. web/main.js padState puts the left stick on X, the right trigger
+ * (or a wheel's gas pedal) on Z and the left trigger (brake pedal) on Rz; buttons in the standard
+ * order: A B X Y LB RB. A table the player changed is left alone, and the game saves the new one
+ * with its settings as usual. RT_PAD_KEYS=1 keeps the keyboard. */
+#define CONTROLS_P1 (SETTINGS + 0x6cu)
+static const uint8_t keys_default[40] = {
+    0x04,0x4b,0,0, 0x04,0x4d,0,0, 0x04,0x48,0,0, 0x04,0x50,0,0, 0x04,0x30,0,0x42,
+    0x04,0x2e,0,0x43, 0x04,0x39,0,0x20, 0x04,0x23,0,0x48, 0x04,0x1e,0,0x41, 0x04,0x2c,0,0x5a };
+static const uint8_t pad_default[40] = {
+    0x01,0x00,0x68,0,  0x01,0xff,0x98,0,  0x01,0xff,0x98,2,  0x01,0xff,0x98,3,   /* stick X, RT, LT */
+    0x02,1,0,0,  0x02,3,0,0,  0x02,0,0,0,  0x02,2,0,0,  0x02,5,0,0,  0x02,4,0,0 }; /* B look behind, Y camera, A handbrake, X horn, RB up, LB down */
+static void pad_controls(void) {
+    static int done = -1;
+    if (done < 0) { const char *e = getenv("RT_PAD_KEYS"); done = e && *e && *e != '0'; }
+    extern int dinput_pads_offered(void);
+    if (done || !name_valid(G + OWN_NAME) || !dinput_pads_offered()) return;
+    if (!memcmp(G + CONTROLS_P1, keys_default, sizeof keys_default)) {
+        memcpy(G + CONTROLS_P1, pad_default, sizeof pad_default);
+        rt_log("game: player 1's controls set for the controller (they were the keyboard defaults)");
+    }
+    done = 1;
+}
+
 void game_frame(void) {
     { void verok_patch_check(void); verok_patch_check(); }
     view_watch();
     set_player_name();
     unlock_all();
+    pad_controls();
     catch_up_off();
     instant_steering();
     lap_watch();
