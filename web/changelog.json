@@ -12,7 +12,8 @@
       ["improved", "Online: a page that's still on the old version can't join a room with the new one. Reload the page to join."],
       ["new", "A controller or wheel drives right away: left stick steers, the triggers (or the pedals) are gas and brake, A handbrake, B look behind, X horn, Y camera, RB/LB shift up/down. A setup of your own in the game's Options → Controls → Setup stays as it is."],
       ["improved", "With Gamepads and wheels on, Start Game asks for a press on your controller first, so the game always gets it. A press after Start used to leave only the d-pad working."],
-      ["fixed", "The d-pad in the game's menus opened every item it passed. It only moves now."]
+      ["fixed", "The d-pad in the game's menus opened every item it passed. It only moves now."],
+      ["fixed", "A controller's right stick did nothing. Map it in Options → Controls → Setup (axis 4 and 5)."]
     ] },
     { "date": "2026-11-27", "items": [
       ["fixed", "Lap Records: the name a new player gets (Racer and 3 digits) was nearly always another player's by now, so their laps weren't taken. New players get a free name, and a given name that's someone else's changes to a free one by itself. Pick your own under Your name any time."]
