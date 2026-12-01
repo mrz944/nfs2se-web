@@ -10,7 +10,7 @@ id=$(basename "$dir")
 [ -f "$dir/index.json" ] || { echo "$dir has no index.json (run tools/pack-game.mjs first)"; exit 1; }
 put() { npx --yes wrangler r2 object put "$bucket/$prefix/$id/$1" --remote --file "$dir/$1" \
           --content-type "$2" --cache-control "public, max-age=31536000, immutable"; }
-for f in "$dir"/chunk-*.gz; do put "$(basename "$f")" application/gzip; done
+for f in "$dir"/chunk-*.gz "$dir"/up-*.gz; do [ -f "$f" ] && put "$(basename "$f")" application/gzip; done   # up-*: the update from an earlier pack (--from)
 put index.json application/json            # last: the pack is only complete once its index is there
 echo
 echo "uploaded: $prefix/$id/"
