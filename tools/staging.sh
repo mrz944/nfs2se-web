@@ -5,7 +5,7 @@
 #
 #   tools/staging.sh setup         once: reflink copies of the live game folder, lifted code, venv
 #                                  and web build, and the live site's R2 game source
-#   tools/staging.sh tunnel-setup  once: the Cloudflare tunnel "nfs2se-staging" and the DNS name
+#   tools/staging.sh tunnel-setup  once: the Cloudflare tunnel (named by TUNNEL_NAME=...) and the DNS name
 #   tools/staging.sh status        the server and the tunnel (systemd user services)
 #   tools/staging.sh password      the testers' password, when it is closed
 #
@@ -14,7 +14,7 @@
 # systemctl --user restart. Port and arguments: ~/.config/nfs-classics-web/nfs2-webgl-staging.env
 # (deploy/systemd/site.env.example); without --open it is closed with a password page.
 #
-# The live site is never touched: its tunnel (nfs2se-web), game/, web/dist and build/
+# The live site is never touched: its tunnel, game/, web/dist and build/
 # stay as they are. Game files: from R2 like the live site (web/game-source.json). A branch that
 # changes them serves its own game/ folder instead: remove web/game-source.json, add --game game
 # to the arguments and drop --open, so the game files stay behind the password.
@@ -26,7 +26,7 @@ main=$(cd "$(git rev-parse --git-common-dir)/.." && pwd)    # the main checkout 
 env="$HOME/.config/nfs-classics-web/$(basename "$here").env"     # port and server arguments (deploy/systemd)
 PORT=$(sed -n 's/^ARGS=\([0-9][0-9]*\).*/\1/p' "$env" 2>/dev/null || true)
 HOST=staging.nfs2se.xyz
-NAME=nfs2se-staging
+NAME=${TUNNEL_NAME:-}                                      # staging's Cloudflare tunnel (tunnel-setup)
 UNIT=nfs-classics-web@$(basename "$here")
 TUNNEL=nfs-classics-web-tunnel@$(basename "$here")
 cf="$main/build/bin/cloudflared"
@@ -44,6 +44,7 @@ setup)
   echo "staging ready in $here (game files: $(cat web/game-source.json))"
   ;;
 tunnel-setup)
+  [ -n "$NAME" ] || { echo "name the tunnel: TUNNEL_NAME=<name> tools/staging.sh tunnel-setup"; exit 1; }
   [ -n "$PORT" ] || { echo "no port: put ARGS=<port> ... in $env first (deploy/systemd/site.env.example)"; exit 1; }
   mkdir -p build/cloudflare
   if [ ! -e build/cloudflare/credentials.json ]; then

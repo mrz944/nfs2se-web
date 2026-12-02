@@ -105,7 +105,7 @@ How the lift works (changes P1):
 
 ### P1 results (2026-11-27): done
 
-The menu and a race run natively (headless, frame dumps) and in the browser (headless Brave against a private server on 8097).
+The menu and a race run natively (headless, frame dumps) and in the browser (headless Brave against a private test server).
 - `tools/verok-patch.py` writes `game/nfs2se.exe` (the 54 Verok patches, SilentPatch, and a code cave for SilentPatch's routines at 0x4c52e0), `game/nfs2se.p` (SilentPatch's gameMode fix), `nfs2se.ini`, `DRIVERS/GLIDE3X/` and the patch's text and HRZ files. It also writes `build/verok-lift/` (13 seeds and the NoMovies variants). Retail's text files are backed up in `build/verok-retail-backup/`.
 - Lifted modules: nfs2se.exe at 0x400000 (3958 functions), EACSND.DLL at 0xb00000, nfs2se.p at 0xc00000 (126), voodoo2a.dll at 0xd00000 (421).
 - Lifter:
@@ -231,13 +231,13 @@ Find each one by its byte pattern around the old address, and log loudly when on
 ## P5: tests
 
 - Native headless harness: every track, forward and backward, mirrored, split screen.
-- Two instances online (`tools/nettest.sh` with a relay on 8097): a single race, a knockout through several rounds, a 9 s pause then continue, quit and rejoin.
+- Two instances online (`tools/nettest.sh` with a private relay): a single race, a knockout through several rounds, a 9 s pause then continue, quit and rejoin.
 - Lap records and replays end to end against a private server (`--data` in the scratchpad).
 - Browsers: desktop Chrome/Firefox/Safari, Android Chrome, iOS Safari/CriOS, and low-memory devices. In production's logs, iOS storage errors and "Out of memory" at startup are the common failures.
 
 ## P6: rollout
 
-- staging.nfs2se.xyz (its own tunnel nfs2se-staging, systemd service `nfs-classics-web@nfs2-webgl-staging`, `deploy/systemd/README.md`) for the user and testers; dropping `--open` from its arguments closes it.
+- staging.nfs2se.xyz (its own tunnel, systemd service `nfs-classics-web@nfs2-webgl-staging`, `deploy/systemd/README.md`) for the user and testers; dropping `--open` from its arguments closes it.
 - The game pack: staging uses production's R2 pack (`web/game-source.json`; the R2 CORS allows staging.nfs2se.xyz). With Verok's files in staging's `game/`, it serves that folder instead (`--game game`, without `--open`) until they are in an R2 pack. For production, pack Verok's files into a new R2 pack with `tools/pack-game.mjs`; staging can then point at it too.
 - Online: rooms must not mix the old and new exes. The relay tags rooms with the page's build/exe and keeps them apart until every page is on the new one.
 - Lap records: widescreen/FOV doesn't change physics, so laps stay on the same boards. Mark laps with the exe for a while, in case it turns out to matter.
@@ -246,7 +246,7 @@ Find each one by its byte pattern around the old address, and log loudly when on
 ### Merge prep (2026-11-30)
 
 - **The game pack, as an update:** a new pack used to mean that every browser deleted its game folder (saves, settings and mods with it) and downloaded all 467 MB again. `tools/pack-game.mjs --from <old pack>` now also writes an update (`up-<old id>-NNN.gz` and `updates` in index.json), and `importPack` (main.js) applies it to a browser with the whole old pack. Files a mod replaced are updated in the mod's backup (mods.js `originalFile`). The pack tool checks `nfs2se.exe` and `nfs2se.p` now, not NFS2SEA.EXE.
-  - The pack is ready in staging's `build/r2/d06d3fdb9dd83230`: the full pack (1027 files, 467 MB gzip) plus the update from production's `0be776019f6f3ff0`: 22 files (nfs2se.exe, nfs2se.p, nfs2se.ini, the renderer, the text files, ENETWORK/EMODEM.QFS, the 3TRnn.HRZ), 1.2 MB gzip.
+  - The pack is ready in staging's `build/r2/<new id>`: the full pack (1027 files, 467 MB gzip) plus the update from production's `<old id>`: 22 files (nfs2se.exe, nfs2se.p, nfs2se.ini, the renderer, the text files, ENETWORK/EMODEM.QFS, the 3TRnn.HRZ), 1.2 MB gzip.
   - Checked in headless Brave against a private server: the old pack downloaded first, then the new one updated it in under a second; the game started on Verok's exe with 0 patch mismatches; a reload found no damaged files.
 - **The damaged-files check** (`checkPack`) left nfs2se.ini in, which `patchIni` rewrites: every browser would have downloaded everything again after the first start. It and the player's own folders (`FEDATA/PC/CONFIG`, `SAVE`, `STATS`) are left out now.
 - **Online:** nothing to do; rooms already take only pages of the same build (`net.build` = build time + exe hash).
@@ -259,12 +259,12 @@ Find each one by its byte pattern around the old address, and log loudly when on
 The user runs these; the order keeps the time where production's page and its build disagree down to seconds.
 
 1. Staging: `./build-web.sh game` if the runtime changed since the last web build (`web/dist/build-info.json`), and check staging once more.
-2. Upload the pack (staging checkout): `tools/r2-upload.sh nfs2se-files build/r2/d06d3fdb9dd83230`. Old pages are not affected yet.
+2. Upload the pack (staging checkout): `tools/r2-upload.sh <bucket> build/r2/<new id>`. Old pages are not affected yet.
 3. Production (`../nfs2-webgl`), back to back:
    ```sh
    git merge --ff-only verok-patch                 # main has nothing of its own since f046dd7
    cp -a ../nfs2-webgl-staging/web/dist/. web/dist/   # the same code, built from the same nfs2se.exe
-   echo '{ "url": "https://r2.nfs2se.xyz/nfs2se/d06d3fdb9dd83230/" }' > web/game-source.json
+   echo '{ "url": "https://<R2 domain>/nfs2se/<new id>/" }' > web/game-source.json
    ```
    Then restart production's server, so serve.mjs, relay.mjs and laps.mjs are the new ones.
 4. Production's own game folder and lift (for `--game`, the native harness and later builds):
@@ -275,7 +275,7 @@ The user runs these; the order keeps the time where production's page and its bu
    ./build-web.sh game                                 # should give the same exe_sha256 as staging's
    ```
 5. What's New (`web/changelog.json`, drafted on the branch) and the Discord post (the user runs it).
-6. After a few days: delete `nfs2se/0be776019f6f3ff0/` from the bucket.
+6. After a few days: delete `nfs2se/<old id>/` from the bucket.
 
 ## Open questions for the user
 
