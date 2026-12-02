@@ -1,10 +1,9 @@
 # Public hosting at nfs2se.xyz
 
-Cloudflare terminates HTTPS and forwards requests through `cloudflared` to the local server at
-`http://127.0.0.1:8092` (nfs3 keeps 8080, nfs4 8084). The tunnel carries the page, the
-WebAssembly build, the lobby and the `/net` WebSocket relay. The game files come from R2
-(`docs/r2.md`) once `web/game-source.json` points there; until then the server sends them itself
-(`--game game`).
+Cloudflare terminates HTTPS and forwards requests through `cloudflared` to the local server
+on its port (set in `~/.config/nfs-classics-web/<checkout>.env`). The tunnel carries the page, the WebAssembly
+build, the lobby and the `/net` WebSocket relay. The game files come from R2 (`docs/r2.md`,
+`web/game-source.json`).
 
 ## What is set up on this host
 
@@ -12,7 +11,7 @@ WebAssembly build, the lobby and the `/net` WebSocket relay. The game files come
 |---|---|
 | Tunnel | `nfs2se-web`, UUID `873125bf-61db-4604-8c62-8ed08a51dfd4` |
 | Config / credentials | `build/cloudflare/config.yml`, `build/cloudflare/credentials.json` (git-ignored, keep them) |
-| cloudflared | `build/bin/cloudflared`, official release 2026.10.7 (own copy, git-ignored). OpenSnitch needs an allow rule for this path |
+| cloudflared | `build/bin/cloudflared`, official release 2026.10.7 (own copy, git-ignored) for setup; the tunnels run `~/.local/bin/cloudflared`. OpenSnitch needs an allow rule for these paths |
 | Login for nfs2se.xyz | `build/cloudflare/home/.cloudflared/cert.pem`, made by the DNS step below (`~/.cloudflared/cert.pem` is the nfs3.xyz one) |
 
 ## DNS (one time)
@@ -30,15 +29,16 @@ proxied (replace an existing apex A/AAAA/CNAME record if there is one).
 
 ## Run
 
-Nothing runs as a service. Start both by hand from the repository root, in two terminals:
+The server and the tunnel run as systemd user services, with the other games' sites and the
+staging sites: `deploy/systemd/README.md` (ports, commands, a new host). In short:
 
 ```sh
-node web/serve.mjs 8092 --game game
-build/bin/cloudflared tunnel --no-autoupdate --config build/cloudflare/config.yml run
+systemctl --user restart nfs-classics-web@nfs2-webgl          # after ./build-web.sh or server changes
+journalctl --user -u nfs-classics-web@nfs2-webgl -f           # its output
 ```
 
-Restart the server after `./build-web.sh` or page changes. Players' browser storage belongs to
-the domain: the first visit downloads the game (466 MB gzip) once.
+Players' browser storage belongs to the domain: the first visit downloads the game (466 MB gzip)
+once.
 
 ## Checks
 

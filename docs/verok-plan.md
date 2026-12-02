@@ -237,8 +237,8 @@ Find each one by its byte pattern around the old address, and log loudly when on
 
 ## P6: rollout
 
-- staging.nfs2se.xyz (port 8093, its own tunnel nfs2se-staging, `tools/staging.sh`) for the user and testers; `server --password` closes it.
-- The game pack: staging serves its own game folder (`--game game`); production uses R2 (`web/game-source.json`, CORS only for nfs2se.xyz). For production, pack Verok's files into a new R2 pack with `tools/pack-game.mjs`, and add staging.nfs2se.xyz to the R2 CORS if staging should use R2 too.
+- staging.nfs2se.xyz (its own tunnel nfs2se-staging, systemd service `nfs-classics-web@nfs2-webgl-staging`, `deploy/systemd/README.md`) for the user and testers; dropping `--open` from its arguments closes it.
+- The game pack: staging uses production's R2 pack (`web/game-source.json`; the R2 CORS allows staging.nfs2se.xyz). With Verok's files in staging's `game/`, it serves that folder instead (`--game game`, without `--open`) until they are in an R2 pack. For production, pack Verok's files into a new R2 pack with `tools/pack-game.mjs`; staging can then point at it too.
 - Online: rooms must not mix the old and new exes. The relay tags rooms with the page's build/exe and keeps them apart until every page is on the new one.
 - Lap records: widescreen/FOV doesn't change physics, so laps stay on the same boards. Mark laps with the exe for a while, in case it turns out to matter.
 - Then What's New (`web/changelog.json`) and the merge into `main`, both only when the user says so.

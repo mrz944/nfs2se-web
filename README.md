@@ -162,11 +162,14 @@ python3 -m venv .venv && .venv/bin/pip install capstone pefile
 ### Run
 
 ```sh
-node web/serve.mjs 8092 --game game      # http://localhost:8092/
+node web/serve.mjs 8080 --game game      # http://localhost:8080/
 ```
 
 Open the page, wait for the game files to download (about 466 MB, once), then click **Start Game**.
 Keyboard controls are the original ones. Click the picture to capture the mouse; Esc releases it.
+
+nfs2se.xyz and its staging site run as systemd user services, with the NFS3 and NFS4 sites
+([deploy/systemd](deploy/systemd/README.md), [Cloudflare setup](docs/cloudflare.md)).
 
 The server keeps its data in `build/` (`--data DIR` for another folder, say for a test server),
 on your machine only:

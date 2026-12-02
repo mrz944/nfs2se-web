@@ -2,8 +2,8 @@
 
 NFS II SE in the browser: the game's exe, statically recompiled, on Verok's patch v1.0.5 with SilentPatch (`docs/verok-plan.md`, phase by phase; P0–P4 done). Two checkouts:
 
-- **`../nfs2-webgl`**: `main` and **production** (nfs2se.xyz, port 8092).
-- **`../nfs2-webgl-staging`**: a git worktree of it, branch `verok-patch` (or the next staging branch), running **staging** (staging.nfs2se.xyz, port 8093). Bring later main changes over with `git merge main`.
+- **`../nfs2-webgl`**: `main` and **production** (nfs2se.xyz).
+- **`../nfs2-webgl-staging`**: a git worktree of it, branch `verok-patch` (or the next staging branch), running **staging** (staging.nfs2se.xyz). Bring later main changes over with `git merge main`.
 
 Know which one you are in (`git branch --show-current`). "Layout (staging)" and the staging commands below are about the worktree.
 
@@ -17,23 +17,22 @@ Know which one you are in (`git branch --show-current`). "Layout (staging)" and 
   - `web/dist/`;
   - `build/missing.txt`.
 - `build/` is staging's own data: logs, laps, players, analytics and push keys, separate from production.
-- No `web/game-source.json`: production's R2 pack only allows the nfs2se.xyz origin (docs/r2.md), so staging serves its own `game/` folder.
+- `web/game-source.json` (a copy of production's): staging takes the game files from R2 like production (the bucket's CORS rule allows staging.nfs2se.xyz, docs/r2.md). Once Verok's files go into staging's `game/`, R2's files no longer match: remove `web/game-source.json`, and run staging with `--game game` and without `--open` (closed, so the game files stay behind the password).
 - Production after the merge: the steps are in docs/verok-plan.md, "P6: rollout" (the patch into its `game/`, a relift, the new R2 pack).
 
 ## Running (the user starts everything; never start or restart servers or cloudflared yourself)
 
-Production's server (port 8092) and its tunnel "nfs2se-web" are the user's. Staging:
-
-`tools/staging.sh` (like nfs3's): staging has its **own tunnel "nfs2se-staging"**, apart from production's "nfs2se-web".
+Both sites run as systemd user services, with the NFS3 and NFS4 sites (`deploy/systemd/README.md`): `nfs-classics-web@<checkout>` (the server, arguments in `~/.config/nfs-classics-web/<checkout>.env`) and `nfs-classics-web-tunnel@<checkout>`. Production's server and its tunnel "nfs2se-web" are the user's; staging has its **own tunnel "nfs2se-staging"**.
 
 ```sh
+systemctl --user restart nfs-classics-web@nfs2-webgl-staging   # the user: staging's server, after server changes
+journalctl --user -u nfs-classics-web@nfs2-webgl-staging -f    # its output (reading logs is fine)
 tools/staging.sh tunnel-setup        # once: creates the tunnel + DNS staging.nfs2se.xyz (uses ../nfs2-webgl/build/bin/cloudflared and its nfs2se.xyz cert)
-tools/staging.sh server              # node web/serve.mjs 8093 --game game --staging --open (noindex, STAGING ribbon)
-tools/staging.sh server --password   # the same behind a password page (tools/staging.sh password shows it)
-tools/staging.sh tunnel              # cloudflared for staging only (build/cloudflare/config.yml here)
+tools/staging.sh status              # staging's two services
+tools/staging.sh password            # the password, when staging runs without --open
 ```
 
-- Ports: production NFS2 8092, staging 8093, NFS3 8080 (NFS3 staging 8098), NFS4 8084.
+- Each checkout's port and server arguments are in `~/.config/nfs-classics-web/<checkout>.env`, kept out of the repository.
 - Private test servers on 8097 are fine, as long as they use `--data <scratch dir>` and are stopped afterwards. Don't stop them with `pkill -f "serve.mjs 8097"`: the pattern matches the shell running that command, so it kills itself. Use `timeout` instead.
 - `web/index.html` and `web/main.js` here are served live on staging as soon as they're saved, and `./build-web.sh game` updates staging's `web/dist`. Production is not touched either way, but tell the user what changed.
 - `serve.mjs --staging` and `tools/staging.sh` are only for staging; in production's checkout they do nothing unless `--staging` is passed.
