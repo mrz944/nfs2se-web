@@ -2,6 +2,9 @@
   "game": "NFS II SE",
   "about": "What changed on nfs2se.xyz, day by day. Kinds: new, improved, fixed. Days run 05:00 to 05:00 Polish time. nfs3-webgl's tools/discord/changelog.mjs posts them to Discord.",
   "days": [
+    { "date": "2026-12-02", "items": [
+      ["fixed", "Controllers: steering with the left stick no longer takes away gas, and the brake works while you hold the gas. Before, the stick's up and down mixed into the gas, and pressing both triggers (or pedals) did nothing."]
+    ] },
     { "date": "2026-12-01", "items": [
       ["new", "The game now runs on Verok's NFS II SE patch (v1.0.5), with SilentPatch on top. Thanks to Verok and to the SilentPatch authors: they're credited under Original Game · Our Work."],
       ["new", "Widescreen: the race fills a wide window (16:9 or 16:10) with a wider view instead of black bars. Game Settings → Widescreen turns it off."],
