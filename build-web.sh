@@ -9,8 +9,7 @@ GAME="${1:-game}"
 [ -f deps/emsdk/emsdk_env.sh ] && . deps/emsdk/emsdk_env.sh >/dev/null 2>&1
 [ -x /usr/lib/emscripten/emcc ] && PATH="/usr/lib/emscripten:$PATH"   # Arch/CachyOS package
 command -v emcc >/dev/null || { echo "emcc not found: install Emscripten (see README / build notes)"; exit 1; }
-# lifts the modules (shared with the native build); also when gen/ still has the lift from before Verok's patch
-grep -q g_functab_nfs2sep gen/modules.c 2>/dev/null || ./build.sh "$GAME"
+LIFT_ONLY=1 ./build.sh "$GAME"                      # lifts the modules when needed (shared with the native build; RELIFT=1 forces it)
 mkdir -p build/wasm-obj web/dist
 CFLAGS="-O3 -w -fno-strict-aliasing -pthread -Iruntime -DRT_NO_SDL"
 ls gen/*/*.c gen/modules.c runtime/*.c | xargs -P"$(nproc)" -I{} sh -c '
@@ -22,7 +21,7 @@ emcc $(ls gen/*/*.c gen/modules.c runtime/*.c | tr / _ | sed "s|^|build/wasm-obj
   -sWASMFS -sPROXY_TO_PTHREAD -sPTHREAD_POOL_SIZE=20 \
   -sINITIAL_MEMORY=1024MB -sSTACK_SIZE=64MB -sDEFAULT_PTHREAD_STACK_SIZE=8MB \
   -sMODULARIZE -sEXPORT_ES6 -sEXPORT_NAME=NFS2SE -sENVIRONMENT=web,worker \
-  -sEXPORTED_FUNCTIONS=_main,_malloc,_free,_rt_gpu_frame,_rt_gpu_set_max_scale,_rt_gpu_stats,_rt_web_input,_rt_web_audio,_rt_web_heartbeat,_rt_web_pads,_rt_web_key_index,_rt_net_packet,_rt_net_set_node,_rt_net_worker,_rt_net_peer_rtt,_rt_web_touch_steer -sMIN_WEBGL_VERSION=2 -sMAX_WEBGL_VERSION=2 \
+  -sEXPORTED_FUNCTIONS=_main,_malloc,_free,_rt_gpu_frame,_rt_gpu_set_max_scale,_rt_gpu_stats,_rt_web_input,_rt_web_audio,_rt_web_heartbeat,_rt_web_pads,_rt_web_key_index,_rt_net_packet,_rt_net_set_node,_rt_net_worker,_rt_net_page_peers,_rt_net_page_skipped,_rt_net_peer_rtt,_rt_web_touch_steer,_rt_auto_start,_rt_auto_go,_rt_auto_leave,_rt_auto_stop -sMIN_WEBGL_VERSION=2 -sMAX_WEBGL_VERSION=2 \
   -sEXPORTED_RUNTIME_METHODS=ccall,HEAPU8,HEAPF64,UTF8ToString -sEXIT_RUNTIME=0
 SHA=$(sha256sum "$GAME/nfs2se.exe" | cut -d' ' -f1)
 printf '{"exe_sha256":"%s","built":"%s"}\n' "$SHA" "$(date -u +%FT%TZ)" > web/dist/build-info.json

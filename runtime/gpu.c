@@ -146,6 +146,17 @@ void gpu_publish(GFrame *f) {
             if (o) { fwrite(G + 0x400000, 1, HEAP_LO - 0x400000 + heap_used(), o); fclose(o); rt_log("memdump %s at frame %u", fn, f->seq); }
         }
     }
+    {   /* RT_MEMDUMP_AT=s1,s2,...: the game's data and .bss (0x4c8000..0x5bb000) at those seconds,
+         * to build/mem/tNNNN.bin (tenths of a second): which variables a screen changes (debugging) */
+        static int on = -1, n, k; static double at[64], t0;
+        if (on < 0) { const char *e = getenv("RT_MEMDUMP_AT"); on = e != NULL; t0 = now_s();
+            for (const char *p = e; p && *p && n < 64; ) { at[n++] = atof(p); p = strchr(p, ','); if (p) p++; } }
+        if (on && k < n && now_s() - t0 >= at[k]) {
+            char fn[64]; snprintf(fn, sizeof fn, "build/mem/t%04d.bin", (int)(at[k] * 10 + .5)); k++;
+            FILE *o = fopen(fn, "wb");
+            if (o) { fwrite(G + 0x4c8000, 1, 0x5bb000 - 0x4c8000, o); fclose(o); rt_log("memdump %s", fn); }
+        }
+    }
     {   /* RT_CARDUMP=file: every 0.25 s, the 8 car records (0x690 bytes each, 0 if absent) and 64 KB
          * of the game's data at 0x502230 (NFS2SEA's 0x500000 in Verok's nfs2se.exe), after a double timestamp (debugging, reverse engineering) */
         static FILE *cd; static int on = -1; static double last;
@@ -168,7 +179,7 @@ void gpu_publish(GFrame *f) {
                 int32_t p[3], vz; memcpy(p, G + car + 0x9c, 12); memcpy(&vz, G + car + 0xb0, 4);
                 k += snprintf(b + k, sizeof b - k, " %d:(%.2f,%.2f,%.2f %.1f)", i, p[0] / 65536.0, p[1] / 65536.0, p[2] / 65536.0, vz / 65536.0);
             }
-            rt_log("cars%s", b);
+            rt_log("cars @%.3f%s", fmod(now_s(), 1000.0), b);   /* the machine's clock: two games on one machine line up */
         }
     }
     static int fps_log = -1; if (fps_log < 0) fps_log = getenv("RT_FPS_LOG") != NULL;
@@ -229,7 +240,8 @@ static GLuint prog, prog_blit, vbo, vao, quad_vao, quad_vbo, fog_tex, ovl_tex, d
 static GLuint fbo, fbo_color, fbo_depth; static int fbo_w, fbo_h;
 static GLuint gltex[GPU_MAX_TEX]; static uint32_t gltex_ver[GPU_MAX_TEX];
 static uint32_t gltex_par[GPU_MAX_TEX];  /* filter/wrap last set on each texture (+1), to skip repeats */
-static int max_scale = 4;               /* upper limit for the integer render scale (rt_gpu_set_max_scale) */
+static float max_scale = 4;             /* upper limit for the render scale (rt_gpu_set_max_scale): 1-4 in
+                                          * whole steps, or 0.5-1 when the GPU can't keep up even at 1x */
 static GFrame *shown;
 static GLint u_fog_row, ub_gamma, u_res, u_has_tex, u_cc, u_ac, u_tc, u_inv, u_const, u_fogc, u_chroma, u_atest, u_aref, u_fog_on, u_chroma_on;
 static GLint ub_swz, ub_rect, ub_key;
@@ -426,12 +438,14 @@ static void color4(GLint loc, uint32_t argb) {
     glUniform4f(loc, (float)((argb >> 16) & 255) / 255.f, (float)((argb >> 8) & 255) / 255.f, (float)(argb & 255) / 255.f, (float)(argb >> 24) / 255.f);
 }
 
-static int scale;
+static float scale = 1;                 /* the frame's pixels per game pixel (under 1: drawn smaller) */
+static int scaled(int v) { return (int)((float)v * scale + 0.5f); }
 static void scissor(const int16_t *clip, int fh) {
     static GLint last[4]; static int known;
     int x0 = clip[0], y0 = clip[1], x1 = clip[2], y1 = clip[3];
     if (x1 < x0) x1 = x0; if (y1 < y0) y1 = y0;
-    GLint r[4] = { x0 * scale, (fh - y1) * scale, (x1 - x0) * scale, (y1 - y0) * scale };
+    int sx = scaled(x0), sy = scaled(fh - y1);
+    GLint r[4] = { sx, sy, scaled(x1) - sx, scaled(fh - y0) - sy };
     if (known && !memcmp(r, last, sizeof r)) return;
     glScissor(r[0], r[1], r[2], r[3]); memcpy(last, r, sizeof r); known = 1;
 }
@@ -495,9 +509,9 @@ static void draw_quad_tex(GLuint t, float x0, float y0, float x1, float y1, int 
 }
 
 static void render_frame(GFrame *f) {
-    ensure_fbo(f->w * scale, f->h * scale);
+    ensure_fbo(scaled(f->w), scaled(f->h));
     glBindFramebuffer(GL_FRAMEBUFFER, fbo);
-    glViewport(0, 0, f->w * scale, f->h * scale);
+    glViewport(0, 0, scaled(f->w), scaled(f->h));
     glEnable(GL_SCISSOR_TEST);
     glBindVertexArray(vao);
     glBindBuffer(GL_ARRAY_BUFFER, vbo);
@@ -624,8 +638,8 @@ int gpu_render(int out_w, int out_h) {
         pthread_mutex_unlock(&dd_mu);
     } else {
         src_w = shown->w; src_h = shown->h;
-        int s = out_h / src_h; if (s > max_scale) s = max_scale; if (s < 1) s = 1;
-        scale = s;
+        int s = out_h / src_h; if (s < 1) s = 1;              /* whole steps up to the canvas, */
+        scale = (float)s > max_scale ? (max_scale >= 1 ? (float)(int)max_scale : max_scale) : (float)s;   /* or less */
         if (fresh || !fbo) render_frame(shown);
     }
 
@@ -650,7 +664,7 @@ int gpu_render(int out_w, int out_h) {
 
 #if defined(__EMSCRIPTEN__)
 /* the page lowers this when the GPU can't keep up (main.js, perf log) */
-EMSCRIPTEN_KEEPALIVE void rt_gpu_set_max_scale(int s) { max_scale = s < 1 ? 1 : s > 4 ? 4 : s; }
+EMSCRIPTEN_KEEPALIVE void rt_gpu_set_max_scale(double s) { max_scale = s < 0.5 ? 0.5f : s > 4 ? 4.f : (float)s; }
 /* [published, replaced, wait ms, scale, fbo w, fbo h]: counters are totals since start */
 EMSCRIPTEN_KEEPALIVE double *rt_gpu_stats(void) {
     static double out[6];

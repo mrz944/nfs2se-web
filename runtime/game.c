@@ -260,6 +260,7 @@ static void pad_controls(void) {
 }
 
 void game_frame(void) {
+    { void autopilot_frame(void); autopilot_frame(); }
     { void verok_patch_check(void); verok_patch_check(); }
     view_watch();
     set_player_name();

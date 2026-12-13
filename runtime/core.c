@@ -11,6 +11,7 @@
 #include <math.h>
 
 uint8_t *G;
+uint32_t rt_order_word;   /* GUEST_FENCE (lifted.h) */
 double rt_tick_ms;
 void rt_tick_round(struct timespec *dl) {
     if (rt_tick_ms <= 0) return;

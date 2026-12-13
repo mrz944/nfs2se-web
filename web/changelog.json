@@ -2,6 +2,16 @@
   "game": "NFS II SE",
   "about": "What changed on nfs2se.xyz, day by day. Kinds: new, improved, fixed. Days run 05:00 to 05:00 Polish time. nfs3-webgl's tools/discord/changelog.mjs posts them to Discord.",
   "days": [
+    { "date": "2026-12-12", "items": [
+      ["new", "A new start page: Play, Play Online, Lap Records, Options and About each have a screen of their own, with who's online and the latest lap records on the first one."],
+      ["new", "Online rooms are the race's lobby now. The room's owner sets up the race (track, laps, direction, mirrored, car class, computer cars, style, traffic), everyone picks a car of that class and clicks Ready, there's a chat, and when the countdown ends the game starts and connects by itself: no more Game Setup, CONNECT, create game or join game by hand."],
+      ["new", "Quick Race: one click puts you in the fullest room that's waiting for players, or opens one for you."],
+      ["new", "Online: pick your car's paint in the room, and everyone sees your car in it. After the race the room shows the results (places, total times, best laps), and the next race starts in the same game, without reloading."],
+      ["new", "Online: the bonus cars too. Bomber BFS (class A), Tombstone (class B) and FZR 2000 (class C), for everyone in the room, whether they've unlocked them or not. The room's owner can leave them out (More settings, Bonus cars). Before, the game put a bonus car back to the McLaren F1."],
+      ["fixed", "Online: everyone has Monolithic Studios, even with Unlock turned off in Options. Before, a player without it got Proving Grounds instead, and the race couldn't start right."],
+      ["improved", "Lap Records: a Most Active tab, and a filter that hides laps with instant steering or on a mirrored track (or shows only those)."],
+      ["fixed", "Lap Records named three tracks wrong: Pacific Spirit, Last Resort and North Country were mixed up. The times were always the right track's."]
+    ] },
     { "date": "2026-12-02", "items": [
       ["fixed", "Controllers: steering with the left stick no longer takes away gas, and the brake works while you hold the gas. Before, the stick's up and down mixed into the gas, and pressing both triggers (or pedals) did nothing."]
     ] },

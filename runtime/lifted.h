@@ -39,6 +39,14 @@ void rt_ww_hit(const char *file, int line, uint32_t a, uint32_t v, int n);
 #define WRF32(a, v) do { float _f = (float)(v); memcpy(gm + (uint32_t)(a), &_f, 4); } while (0)
 #define WRF64(a, v) do { double _f = (double)(v); memcpy(gm + (uint32_t)(a), &_f, 8); } while (0)
 
+/* Keeps the guest's stores before it in front of those after it, as an x86 CPU does by itself
+ * (tools/lift.py FENCE_BEFORE). Not atomic.fence: wasm-opt drops that, as in wasm it only orders
+ * atomic accesses. An atomic store and load of a word of our own stay, and on ARM they are stlr
+ * then ldar, which keep plain stores before and after them apart (dmb on 32-bit ARM). */
+extern uint32_t rt_order_word;
+#define GUEST_FENCE() do { __atomic_store_n(&rt_order_word, 0, __ATOMIC_SEQ_CST); \
+                           (void)__atomic_load_n(&rt_order_word, __ATOMIC_SEQ_CST); } while (0)
+
 #undef PUSH32
 #undef POP32
 #define PUSH32(v) do { uint32_t _p = (v); r4 -= 4; WR32(r4, _p); } while (0)

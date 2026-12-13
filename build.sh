@@ -2,12 +2,18 @@
 # Native (Linux) build of the recompiled game, for bring-up and debugging.
 #   ./build.sh <game dir>        lift (if needed) + compile
 #   RELIFT=1 ./build.sh <dir>    force re-lift
+#   LIFT_ONLY=1 ./build.sh <dir> lift (if needed) and stop (build-web.sh)
+# A module is lifted again by itself when the lifter (tools/lift.py, discover.py, pe.py), the
+# module's file or build/missing.txt changed since it was lifted.
 # Lifted modules (Verok's patch v1.0.5 with SilentPatch, docs/verok-plan.md): nfs2se.exe and
 # nfs2se.p as written by tools/verok-patch.py, the Glide 3 renderer voodoo2a.dll (Glide 3 is
 # provided by the runtime) and EA's EACSND.DLL.
 set -e
 cd "$(dirname "$0")"
 GAME="${1:-game}"
+# gen/ is written here (modules.c; a relift replaces it): never through a link into another
+# checkout (an old staging setup had one; tools/staging.sh setup makes it a copy)
+[ -L gen ] && { echo "gen/ is a link to $(readlink -f gen): run tools/staging.sh setup to make it a copy of its own"; exit 1; }
 SEEDS=""; [ -f build/missing.txt ] && SEEDS="--seeds build/missing.txt"
 # name, pe, base: every module gets a distinct base so lifted addresses never collide
 MODULES="nfs2se:nfs2se.exe:400000 eacsnd:EACSND.DLL:b00000 nfs2sep:nfs2se.p:c00000 voodoo2a:DRIVERS/GLIDE3X/voodoo2a.dll:d00000"
@@ -23,10 +29,16 @@ for m in $MODULES; do
   n=${m%%:*}; r=${m#*:}; pe=${r%%:*}; base=${r##*:}
   # the exe: the return points of nfs2se.p's hooks, and the NoMovies variants (tools/verok-patch.py)
   EXTRA=""; [ "$n" = nfs2se ] && EXTRA="--seeds build/verok-lift/seeds.txt --variants build/verok-lift/variants.json"
-  if [ ! -f "gen/$n/dispatch.c" ] || [ -n "$RELIFT" ]; then
+  stale=""
+  for f in tools/lift.py tools/discover.py tools/pe.py "$GAME/$pe" build/missing.txt; do
+    [ -f "$f" ] && [ "$f" -nt "gen/$n/dispatch.c" ] && stale="$f"
+  done
+  if [ ! -f "gen/$n/dispatch.c" ] || [ -n "$RELIFT" ] || [ -n "$stale" ]; then
+    [ -n "$stale" ] && [ -f "gen/$n/dispatch.c" ] && echo "lifting $n again: $stale changed"
     rm -rf "gen/$n"; .venv/bin/python -I tools/lift.py "$GAME/$pe" "gen/$n" $SEEDS $EXTRA --name "$n" --base "$base"
   fi
 done
+mods=$(mktemp)
 {
   echo '#include <stddef.h>'; echo '#include <stdint.h>'
   echo 'typedef struct { uint32_t addr; void (*fn)(void *); } FuncEnt;'
@@ -35,7 +47,10 @@ done
   for m in $MODULES; do n=${m%%:*}; r=${m#*:}; pe=${r%%:*}; base=${r##*:}
     echo "  {\"$(basename "$pe")\", g_functab_$n, &g_functab_${n}_len, 0x${base}u},"; done
   echo '  {0}};'
-} > gen/modules.c
+} > "$mods"
+cmp -s "$mods" gen/modules.c || cp "$mods" gen/modules.c   # unchanged: left alone, so nothing recompiles
+rm -f "$mods"
+[ -n "$LIFT_ONLY" ] && exit 0
 OBJ=build/obj; OUT=build/nfs2se
 CFLAGS="-O2 -g -w -fno-strict-aliasing -Iruntime $(pkg-config --cflags sdl2 2>/dev/null)"
 # WWATCH=1: a debugging build that can log the game's writes to an address range (RT_WWATCH, core.c)

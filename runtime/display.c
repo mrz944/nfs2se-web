@@ -96,6 +96,23 @@ void input_key(const Key *k, int down) {
     msg_post(g_main_hwnd, down ? (alt ? WM_SYSKEYDOWN : WM_KEYDOWN) : (alt ? WM_SYSKEYUP : WM_KEYUP), k->vk, lp);
     if (down && k->ch) msg_post(g_main_hwnd, WM_CHAR, (uint8_t)k->ch, lp);
 }
+/* For the autopilot (autopilot.c), on the game's thread: a key by name, and a click in 640x480
+ * game coordinates made the way RT_INPUT's CLICK@ makes it, on a thread of its own */
+void input_key_name(const char *n, int down) { const Key *k = key_by_name(n); if (k) input_key(k, down); }
+static void input_mouse(int x, int y, int button, int down);
+static void sync_cursor(void);
+static void *click_main(void *arg) {
+    int xy = (int)(intptr_t)arg, x = xy >> 16, y = xy & 0xffff;
+    sync_cursor();
+    int x0 = g_mouse_x, y0 = g_mouse_y;
+    for (int i = 1; i <= 4; i++) { input_mouse(x0 + (x - x0) * i / 4, y0 + (y - y0) * i / 4, 0, 0); usleep(30000); }
+    input_mouse(x, y, 1, 1); usleep(80000); input_mouse(x, y, 1, 0);
+    return NULL;
+}
+void input_click_async(int x, int y) {
+    pthread_t t;
+    if (!pthread_create(&t, NULL, click_main, (void *)(intptr_t)((x << 16) | (y & 0xffff)))) pthread_detach(t);
+}
 /* RT_CURSOR_ADDR=hex: the game's own cursor x,y (two int32s; NFS II SE: 4e6710, the default). The
  * game moves its cursor itself (menus put it on the focused item), so scripted moves start from
  * where it really is. "0" turns it off. */
@@ -127,7 +144,8 @@ static void sleep_until_ms(uint64_t ms) {
 }
 static void *script_main(void *p) {
     char *spec = p;
-    for (char *tok = strtok(spec, ","); tok; tok = strtok(NULL, ",")) {
+    char *save = NULL;
+    for (char *tok = strtok_r(spec, ",", &save); tok; tok = strtok_r(NULL, ",", &save)) {
         uint64_t t = strtoull(tok, NULL, 10);
         char *k = strchr(tok, ':'); if (!k) continue;
         k++;

@@ -11,7 +11,7 @@
  * connected then are offered (the game switches player 1 to a joystick it finds,
  * so a phantom one would take the keyboard away). The browser only shows a
  * controller after a button press: the page asks for one before Start.
- * RT_FAKEPAD=1 offers controller 1 natively (tests drive it with RT_INPUT JOY@/JOYB@).
+ * RT_FAKEPAD=1 offers controller 1 natively (tests drive it with RT_INPUT JOY@/JOYB@/JOYP@).
  */
 #define _GNU_SOURCE
 #include "rt.h"
