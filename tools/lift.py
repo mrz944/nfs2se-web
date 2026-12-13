@@ -34,6 +34,40 @@ COND = {
     "jp": "(pf)", "jnp": "(!pf)", "js": "(sf)", "jns": "(!sf)",
 }
 
+# Memory fences put in before an instruction, per module. Guest memory is plain wasm memory, and
+# an x86 CPU keeps one thread's stores in order where an ARM CPU may not; the guest code counts on
+# x86's order in a few places, which then need a fence (GUEST_FENCE in runtime/lifted.h).
+FENCE_BEFORE = {
+    # NFS3 Web needed one in nfs3.exe's input ring (0x4c65ea: a slot's full mark before its
+    # counts, or every later input was dropped on Android phones); none is known in nfs2se.exe yet.
+    "nfs2se": {},
+}
+
+# Functions the runtime may take over, per module: at the function's start the lifted code asks
+# the named runtime function (int name(CPU *c), with the registers as the call left them), and when
+# it says 1 the function returns at once, as its ret would (the runtime did its work, and kept
+# every register but eax).
+HOOK_ENTRY = {
+    "nfs2se": {
+        0x402C40: "auto_name_prompt",   # CONNECT's name prompt: the autopilot sees it open (runtime/autopilot.c)
+        0x401090: "auto_picker",        # a list to pick from, here join game's game list (runtime/autopilot.c)
+        0x401AE0: "auto_confirm",       # a yes/no box: the autopilot says yes to quitting the last race's game (runtime/autopilot.c)
+    },
+}
+
+# Whole instructions with a second version the runtime switches on (g_variant_<flag>), per module,
+# as tools/verok-patch.py's variants.json has them. bonuscars (runtime/autopilot.c): online, the
+# game's lobby keeps a bonus car (Bomber BFS 12, Tombstone 13, FZR 2000 14) and lists all 15 cars,
+# where it would put a car above 11 back to the McLaren and list 12 (0x4d2edc; 0x4d2f30 has 15).
+VARIANTS = {
+    "nfs2se": [
+        {"addr": "0x40f228", "len": 5, "flag": "bonuscars", "orig": "badc2e4d00", "new": "ba302f4d00"},        # mov edx, list (player 1's car menu)
+        {"addr": "0x40f238", "len": 2, "flag": "bonuscars", "orig": "3c0b", "new": "3c0e"},                    # cmp al, 11 (the car)
+        {"addr": "0x4114ed", "len": 7, "flag": "bonuscars", "orig": "803dbf2d51000b", "new": "803dbf2d51000e"},  # cmp [car], 11 (the lobby)
+        {"addr": "0x4114fe", "len": 10, "flag": "bonuscars", "orig": "c705e03f4d00dc2e4d00", "new": "c705e03f4d00302f4d00"},  # the lobby's car list
+    ],
+}
+
 
 MMX_OPS = {
     "paddb", "paddw", "paddd", "paddsb", "paddsw", "paddusb", "paddusw", "psubb", "psubw", "psubd",
@@ -49,8 +83,10 @@ class Unsupported(Exception):
 
 
 class Emitter:
-    def __init__(self, prog, variants=()):
+    def __init__(self, prog, modname="nfs2se", variants=()):
         self.prog = prog
+        self.fences = FENCE_BEFORE.get(modname, {})
+        self.hooks = HOOK_ENTRY.get(modname, {})
         self.img = prog.img
         self.unsupported = collections.Counter()
         self.func_set = set(prog.funcs)
@@ -641,8 +677,10 @@ class Emitter:
                "    uint32_t cf = c->cf, zf = c->zf, sf = c->sf, of = c->of, pf = c->pf;",
                "    (void)cf; (void)zf; (void)sf; (void)of; (void)pf;",
                f"    TRACE_ENTER(0x{f.start:X}u);",
-               "    LOAD_REGS();",
-               f"    goto L_{f.start:08X};"]
+               "    LOAD_REGS();"]
+        if f.start in self.hooks:          # the runtime may do this function's work (HOOK_ENTRY)
+            out.append(f"    if ({self.hooks[f.start]}(c)) {{ c->r[ESP] += 4; TRACE_LEAVE(0x{f.start:X}u); return; }}")
+        out.append(f"    goto L_{f.start:08X};")
         for b in sorted(f.blocks):
             ins_list = f.blocks[b]
             out.append(f"L_{b:08X}:;")
@@ -659,6 +697,8 @@ class Emitter:
                 except Unsupported as e:
                     self.unsupported[ins.mnem] += 1
                     code = [f"x86_trap(c, 0x{ins.addr:X}u, \"unsupported: {ins.text}\"); return; /* {e} */"]
+                if ins.addr in self.fences:
+                    out.append(f"    GUEST_FENCE();   /* {self.fences[ins.addr]} */")
                 out.append(f"    /* {ins.addr:08X} {ins.text} */")
                 out.extend("    " + line for line in code)
             last = ins_list[-1] if ins_list else None
@@ -708,14 +748,16 @@ def promote_registers(text):
 
 
 def main(exe, outdir, seeds=(), modname="nfs2sea", base=None, variants=()):
+    variants = list(variants) + VARIANTS.get(modname, [])
     img = Image(exe, base)
     prog = Program(img)
     prog.run(seeds)
-    em = Emitter(prog, variants)
+    em = Emitter(prog, modname, variants)
     os.makedirs(outdir, exist_ok=True)
     funcs = sorted(prog.funcs.values(), key=lambda f: f.start)
     hdr = ["#pragma once", '#include "cpu.h"', '#include "lifted.h"'] + [f"void f_{f.start:08X}(CPU *c);" for f in funcs]
     hdr += sorted({f"extern int g_variant_{v['flag']};" for v in variants})
+    hdr += [f"int {name}(CPU *c);" for name in sorted(set(em.hooks.values()))]
     with open(os.path.join(outdir, "funcs.h"), "w") as fp:
         fp.write("\n".join(hdr) + "\n")
     CHUNK = 150

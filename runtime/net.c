@@ -511,6 +511,17 @@ static int pace_take(const uint8_t src[6], const uint8_t *p, int len) {
         if (e) { double b = atof(e); const char *c = strchr(e, ':'); if (b <= 0) pace_on = 0; else { pace_buf = b / 1000; if (c) pace_standin = atof(c + 1) / 1000; } }
         if (pace_on) rt_log("net: steady beat on, %.0f ms in hand, stand-ins for up to %.0f ms", pace_buf * 1000, pace_standin * 1000);
     }
+    if (len >= 8 && p[4] == 0xEA && (!memcmp(p + 5, "bye", 3) || !memcmp(p + 5, "add", 3))) {
+        /* the player whose numbers we translate leaves or joins again (two players: the host
+         * translates the client's too): its numbers start afresh, as in pace_out */
+        pthread_mutex_lock(&pq_mu);
+        if (tr_on && !memcmp(src, tr_src, 6)) {
+            rt_log("net: steady beat: the other game %s, its numbers afresh", p[5] == 'b' ? "leaves" : "joins again");
+            tr_on = 0; pace_reset();
+        }
+        pthread_mutex_unlock(&pq_mu);
+        return 0;
+    }
     if (!pace_on || !sync_enabled() || len > MAXPKT + 4 || !is_dat(p + 4, len - 4) || p[9] == 0 || !memcmp(src, self_node, 6)) return 0;
     /* only the host's stream, from its first bundle on (so never on the host itself, and never
      * another player's own numbered messages), and between races the host whose numbers the
@@ -561,6 +572,17 @@ static int pace_take(const uint8_t src[6], const uint8_t *p, int len) {
 }
 /* a packet out to the host: the game's ack names our number; the host wants its own */
 static void pace_out(const uint8_t *dst, uint8_t *d, int n) {
+    /* this game leaves its game ("bye") or joins one ("add"): a new connection, whose numbers the
+     * host starts afresh. Kept translating, they could follow on from the race before's and get
+     * our numbers, which the game takes for ones it already had (the online room's next race:
+     * a client that left and joined again never got into the host's lobby). */
+    if (n >= 4 && d[0] == 0xEA && (!memcmp(d + 1, "bye", 3) || !memcmp(d + 1, "add", 3))) {
+        pthread_mutex_lock(&pq_mu);
+        if (tr_on || pq_on) rt_log("net: steady beat: this game %s, the host's numbers afresh", d[1] == 'b' ? "leaves its game" : "joins a game");
+        tr_on = 0; pace_reset();
+        pthread_mutex_unlock(&pq_mu);
+        return;
+    }
     if (!tr_on || memcmp(dst, tr_src, 6) || !is_dat(d, n)) return;
     uint8_t ack = pq_vmap[SEQ(d[7])];                /* what the game means, in the host's numbers */
     pthread_mutex_lock(&pq_mu);
@@ -615,8 +637,11 @@ static void deliver_now(const uint8_t src[6], const uint8_t *p, int len) {
  * direct WebRTC link go through two rings in this memory to a Web Worker that owns its own
  * relay socket, so they never wait for the busy main thread. Each record: u32 len, then
  * [node 6][packet]. Out: game threads -> worker (the worker sleeps on `head`). In: worker ->
- * net_in_main() below (sleeps on `head`). Packets still go to the main thread as well; it sends
- * only to peers with an open direct link, the worker only to the others. */
+ * net_in_main() below (sleeps on `head`). The worker also owns the direct links where the
+ * browser lets the page hand it the data channels. The page names the peers it still sends to
+ * itself (rt_net_page_peers: a direct link it kept, or the relay while the worker's socket is
+ * down), and only packets for those go to the main thread as well, so a race whose links all
+ * sit in the worker never wakes the page for a packet. */
 #define NRING (256u << 10)
 typedef struct { volatile uint32_t head, tail; uint32_t cap, dropped; uint8_t data[NRING]; } NetRing;
 static NetRing ring_out = { 0, 0, NRING, 0 }, ring_in = { 0, 0, NRING, 0 };
@@ -656,8 +681,36 @@ EMSCRIPTEN_KEEPALIVE uint32_t *rt_net_worker(int on) {
     rt_log("net: network worker %s", on ? "on" : "off");
     return addr;
 }
+/* the peers the page sends to itself while the worker is on (page_n < 0: all of them) */
+static uint8_t page_nodes[16][6]; static int page_n = -1;
+static uint32_t page_skipped;               /* packets the main thread no longer saw */
+EMSCRIPTEN_KEEPALIVE void rt_net_page_peers(const char *hexlist) {   /* 12 hex digits each, or NULL: all */
+    pthread_mutex_lock(&out_mu);
+    if (!hexlist) page_n = -1;
+    else {
+        int n = 0;
+        for (const char *s = hexlist; n < 16 && strlen(s) >= 12; s += 12, n++)
+            for (int i = 0; i < 6; i++) { unsigned v = 0; sscanf(s + 2 * i, "%2x", &v); page_nodes[n][i] = (uint8_t)v; }
+        page_n = n;
+    }
+    pthread_mutex_unlock(&out_mu);
+}
+EMSCRIPTEN_KEEPALIVE uint32_t rt_net_page_skipped(void) { return page_skipped; }
+static int page_wants(const uint8_t dst[6]) {          /* under out_mu */
+    if (page_n < 0) return 1;
+    if (!memcmp(dst, BCAST, 6)) return page_n > 0;
+    for (int i = 0; i < page_n; i++) if (!memcmp(page_nodes[i], dst, 6)) return 1;
+    return 0;
+}
 static void transport_send(const uint8_t dst[6], const uint8_t *pkt, int len) {
-    if (use_worker) { pthread_mutex_lock(&out_mu); ring_put(&ring_out, dst, pkt, len); pthread_mutex_unlock(&out_mu); }
+    if (use_worker) {
+        pthread_mutex_lock(&out_mu);
+        ring_put(&ring_out, dst, pkt, len);
+        int page = page_wants(dst);
+        if (!page) page_skipped++;
+        pthread_mutex_unlock(&out_mu);
+        if (!page) return;
+    }
     uint8_t *b = malloc((size_t)len + 6);
     memcpy(b, dst, 6); memcpy(b + 6, pkt, (size_t)len);
     MAIN_THREAD_ASYNC_EM_ASM({ if (Module.netSend) Module.netSend($0, $1); else _free($0); }, b, len + 6);
