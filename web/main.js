@@ -37,6 +37,24 @@ function flushLog(beacon = false) {
 }
 setInterval(flushLog, 3000);
 
+// A page and a script from different builds. A browser can bring back an old copy of the page
+// (a restored tab) without asking the server, and the server answers its main.js?v=<old> with
+// today's script, which doesn't fit the old page (it stopped at the start). serve.mjs writes the
+// build of this text into PAGE_V; the page's address for it carries the page's build. Different:
+// reload, once for each build, so a mismatch that stays can't loop.
+const PAGE_V = '@@PAGE_V@@';
+const stalePage = (() => {
+  const pageV = new URL(import.meta.url).searchParams.get('v');
+  if (!pageV || PAGE_V.startsWith('@@') || pageV === PAGE_V) return false;   // (@@: not served by serve.mjs)
+  let again = true;
+  try { again = sessionStorage.getItem('nfs2se.staleReload') === PAGE_V; if (!again) sessionStorage.setItem('nfs2se.staleReload', PAGE_V); } catch {}
+  log(`the page is from build ${pageV}, its script from ${PAGE_V}: ${again ? 'carrying on (one reload for it only)' : 'reloading'}`);
+  if (again) return false;
+  flushLog(true);
+  location.reload();
+  return true;
+})();
+
 // ------------------------------------------------------------------ player key
 // This browser races as a player (web/players.mjs): 8 words from words.js, made here once and
 // kept in localStorage. The server only ever gets their SHA-256, the token (me.k), with laps,
@@ -2678,4 +2696,4 @@ async function init() {
     await sendLateReplay({ dir, key: () => me.k, skip: () => mods, lapAt, log });
   }).catch(() => {});
 }
-init();
+if (!stalePage) init();
