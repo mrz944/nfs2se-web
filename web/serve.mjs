@@ -202,7 +202,8 @@ function version() {
 }
 function versioned(text) {
   const v = version();
-  return text.replace(/(["'])(\.\/)?(main\.js|mods\.js|net\.js|room\.js|net-worker\.js|audio-worklet\.js|opfs\.js|opfs-writer\.js|replay-watch\.js|dist\/nfs2se\.js|nfs2se\.js|nfs2se\.wasm)\1/g, (m, q, dot, f) => `${q}${dot || ''}${f}?v=${v}${q}`);
+  // main.js's PAGE_V: the build its text comes from, against the page's ?v= (stale page check)
+  return text.replaceAll('@@PAGE_V@@', v).replace(/(["'])(\.\/)?(main\.js|mods\.js|net\.js|room\.js|net-worker\.js|audio-worklet\.js|opfs\.js|opfs-writer\.js|replay-watch\.js|dist\/nfs2se\.js|nfs2se\.js|nfs2se\.wasm)\1/g, (m, q, dot, f) => `${q}${dot || ''}${f}?v=${v}${q}`);
 }
 
 // players (players.mjs): a name, its laps and its logs, tied to the page's player key
