@@ -484,7 +484,12 @@ static void *pace_main(void *unused) {
             pthread_cond_wait(&pq_cv, &pq_mu);
             if (!pq_on) continue;
             /* go on from the first bundle that came after the stall began (the one we waited for may never come) */
-            for (int k = 0; k < 32; k++) if (pq[SEQ(pq_rrel + k)].have && pq[SEQ(pq_rrel + k)].arrived >= pq_stall_t) { pq_rrel = SEQ(pq_rrel + k); pq_t = tnow(); break; }
+            /* (the ones skipped are let go: left in hand they came round again 128 numbers on, four
+             * seconds old, and went to the game as real) */
+            for (int k = 0; k < 32; k++) if (pq[SEQ(pq_rrel + k)].have && pq[SEQ(pq_rrel + k)].arrived >= pq_stall_t) {
+                for (int j = 0; j < k; j++) pq[SEQ(pq_rrel + j)].have = 0;
+                pq_rrel = SEQ(pq_rrel + k); pq_t = tnow(); break;
+            }
             continue;
         }
         if (pq_stalled) { pq_stalled = 0; pstat.stall_s += now - pq_stall_t; }

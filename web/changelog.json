@@ -2,6 +2,9 @@
   "game": "NFS II SE",
   "about": "What changed on nfs2se.xyz, day by day. Kinds: new, improved, fixed. Days run 05:00 to 05:00 Polish time. nfs3-webgl's tools/discord/changelog.mjs posts them to Discord.",
   "days": [
+    { "date": "2026-12-17", "items": [
+      ["fixed", "Online races: after a hiccup on the host's connection, the other players' games could get moves from four seconds earlier a few seconds later, and the cars twitched. They are dropped now. Reload the page to get it."]
+    ] },
     { "date": "2026-12-12", "items": [
       ["new", "A new start page: Play, Play Online, Lap Records, Options and About each have a screen of their own, with who's online and the latest lap records on the first one."],
       ["new", "Online rooms are the race's lobby now. The room's owner sets up the race (track, laps, direction, mirrored, car class, computer cars, style, traffic), everyone picks a car of that class and clicks Ready, there's a chat, and when the countdown ends the game starts and connects by itself: no more Game Setup, CONNECT, create game or join game by hand."],
