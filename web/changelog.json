@@ -2,6 +2,11 @@
   "game": "NFS II SE",
   "about": "What changed on nfs2se.xyz, day by day. Kinds: new, improved, fixed. Days run 05:00 to 05:00 Polish time. nfs3-webgl's tools/discord/changelog.mjs posts them to Discord.",
   "days": [
+    { "date": "2026-12-27", "items": [
+      ["new", "Online races say when a connection is slow, and whose: a short line at the bottom of the screen names the host or tells you it is your own connection. The room marks that player as unsteady and says what helps, like a network cable, 5 GHz Wi-Fi or pausing downloads. Being far apart alone does not set it off."],
+      ["fixed", "Online races: the line about who hosts no longer covers the top left of the race display. It shows only when the automatic start gets stuck and you have to join in the game's own menus."],
+      ["fixed", "Phones and tablets: the small buttons for camera, look back and horn no longer cover the gear and rev counter. (At 640x480 they stay at the top in solo races.)"]
+    ] },
     { "date": "2026-12-17", "items": [
       ["fixed", "Online races: after a hiccup on the host's connection, the other players' games could get moves from four seconds earlier a few seconds later, and the cars twitched. They are dropped now. Reload the page to get it."]
     ] },
