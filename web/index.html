@@ -440,6 +440,12 @@ if (location.protocol === 'http:' && /(^|\.)nfs2se\.xyz$/.test(location.hostname
     --t: calc(8px + env(safe-area-inset-top)); --row: var(--t); --S: var(--l); --E: var(--r);
     -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   #touch[data-swap] { direction: rtl; --S: var(--r); --E: var(--l); }
+  /* the row of small buttons: at the top of the screen where it fits above the picture (upright, large
+     tablets), else right under the race's gear and rev counter at the picture's top left. main.js knows the picture:
+     --ar its height over its width, --hud 0 in the menus */
+  #touch { --h: 100vh; --pic: min(var(--h), 100vw * var(--ar, .5625)); --bar: calc((var(--h) - var(--pic)) / 2);
+    --row: max(var(--t), min(var(--bar) + var(--pic) * var(--hud, .15) + 5px, (var(--t) + 44 * var(--u) - 5px - var(--bar)) * 1000)); }
+  @supports (height: 100dvh) { #touch { --h: 100dvh; } }
   body:has(#netbadge:not([hidden])) #touch { --row: calc(var(--t) + 40px); }
   #touch *, #screen, #screen * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   #touch[hidden] { display: none; }
