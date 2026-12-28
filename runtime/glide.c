@@ -73,6 +73,8 @@ static void frame_begin(void) {
 #define GROW(arr, n, cap, T) do { if ((n) >= (cap)) { (cap) = (cap) ? (cap) * 2 : 256; (arr) = realloc((arr), (size_t)(cap) * sizeof(T)); } } while (0)
 
 static void state_changed(void) { cur_state = UINT32_MAX; }
+/* what the game draws from now on is see-through, or not (a ghost car, runtime/net.c) */
+void glide_ghost(int on) { if (st.ghost != on) { st.ghost = (uint8_t)on; state_changed(); } }
 
 static GCmd *cmd_new(uint8_t type) {
     frame_begin();

@@ -34,6 +34,8 @@ export const SPEC = [
   { key: 'bonus', label: 'Bonus cars', opts: [[1, 'Allowed'], [0, 'Not allowed']], more: true },   // Bomber BFS, Tombstone, FZR 2000 (room.js)
   { key: 'style', label: 'Style', opts: [[1, 'Wild'], [0, 'Simulation'], [2, 'Arcade']], more: true },
   { key: 'traffic', label: 'Traffic', opts: [['off', 'Off'], ['on', 'On']], more: true },
+  // no game waits for another's packets (runtime/net.c, free running); off: the game's own way, all in step
+  { key: 'free', label: 'Smooth online', opts: [[1, 'On'], [0, 'Off']], hint: 'On: a bad connection never stops your game, the other cars catch up smoothly. Off: the way it was before, every game waits for the others.' },
 ];
 export const DEFAULT_RACE = Object.fromEntries(SPEC.map((s) => [s.key, s.opts[0][0]]));
 const CAR = /^[a-z0-9]{2,8}$/;            // a car's code (room.js CAR_LIST)

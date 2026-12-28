@@ -34,6 +34,24 @@ the next packet (about 31 ms later) instead of waiting for EA's resend.
 With a long round trip the lobby is slower too: joining and the game list take a round trip or
 two before they update. Give it a moment.
 
+## Smooth online (from NFS3 Web, on by default)
+
+The room's Smooth online setting (`RT_FREE_RUN=1`, and `free=1|0` in the race's line; `net_free_run`
+in `runtime/net.c`) takes the wait out of the lockstep above. Every game files its own controls and
+the others' newest ones at its own beat, 32 a second, so a late packet never holds the race. The
+cars' states (point 2 below) carry their player's controls and race clock, and a client keeps its
+clock at the host's. With 80 ms of jitter the two games' gap between the cars differed by 0.24 m
+instead of 0.48 m (95 % of the time, native, two players).
+
+- A player who isn't heard for 1.5 s is a ghost: drawn see-through, no contact with other cars.
+  Heard again, and with no car close by, it is solid.
+- Back from a pause the game waits up to 20 s for every player's answer. A player who left the room,
+  or who hasn't sent anything for 6 s, is dropped at once instead.
+- With computer cars the two games are about 1 m apart at full speed (some 20 ms); the lockstep
+  kept them within a few centimetres.
+
+With the setting off, races run as described above and below.
+
 ## Smoother play (from NFS3 Web)
 
 The runtime trades strict lockstep for responsiveness, as NFS3 Web does (`runtime/net.c`;

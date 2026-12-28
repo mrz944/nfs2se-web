@@ -201,6 +201,7 @@ static void apply_race(int host) {
         else if (!strcmp(tok, "cls") && v >= 0 && v < 3) WR8(S_CLASS, (uint8_t)v);
         else if (!strcmp(tok, "opp")) opp = v ? 1 : 0;                 /* 1: computer cars of the race's class */
         else if (!strcmp(tok, "traffic")) WR8(S_TRAFFIC, v ? 0 : 1);
+        else if (!strcmp(tok, "free")) { extern void net_free_run(int on); net_free_run(v); }     /* the room's Smooth online (runtime/net.c) */
         else if (!strcmp(tok, "catchup")) { WR8(S_CATCHUP, v ? 1 : 0); catchup_off = !v; }
     }
     int cls = RD8(S_CLASS);
@@ -426,6 +427,7 @@ static void race_watch(void) {
         for (uint32_t i = 0; i < 8; i++) {
             uint32_t p = RD32(0x511b48u + 4 * i);
             if (!p || p >= GUEST_SIZE - 0x1000) continue;
+            extern int net_player_ghost(int slot); if (net_player_ghost((int)i)) continue;      /* (who left doesn't get there) */
             for (uint32_t l = 0; l < laps; l++) WR32(p + 0x238 + 4 * l, 64 * 60 + 64 * i + l * 7);
             WR32(p + 0x230, laps); WR32(p + 0x1f8, laps); WR32(p + 0x224, clock); WR32(p + 0x280, 2);
         }

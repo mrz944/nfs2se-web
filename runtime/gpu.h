@@ -31,6 +31,7 @@ typedef struct {
     uint8_t depth_mode, depth_func, depth_mask;
     uint8_t fog_mode, chroma_mode;
     uint8_t color_mask;
+    uint8_t ghost;                       /* drawn see-through (glide_ghost) */
     uint8_t fog_tab;                     /* which of the frame's fog tables */
     int16_t depth_bias;
     uint32_t constant_color;             /* ARGB */

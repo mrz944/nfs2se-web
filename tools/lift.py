@@ -52,6 +52,12 @@ HOOK_ENTRY = {
         0x402C40: "auto_name_prompt",   # CONNECT's name prompt: the autopilot sees it open (runtime/autopilot.c)
         0x401090: "auto_picker",        # a list to pick from, here join game's game list (runtime/autopilot.c)
         0x401AE0: "auto_confirm",       # a yes/no box: the autopilot says yes to quitting the last race's game (runtime/autopilot.c)
+        0x472A00: "net_own_controls",   # the input timer's sample, online: the race's own clock (runtime/net.c, free running)
+        0x472950: "net_got_controls",   # controls in from the network (free running keeps them out of the ring)
+        0x453F30: "net_contact",        # two cars whose boxes meet: do they touch? Not a ghost (a player who isn't heard any more)
+        0x46CDD0: "net_draw_car",       # a car's model goes on the list to draw: a ghost's is marked (a player who isn't heard any more)
+        0x42A3C0: "net_draw_list",      # the list is drawn: a ghost see-through
+        0x483EB0: "net_wait_players",   # what the game does while it waits: back from a pause, not for a player who is gone
     },
 }
 

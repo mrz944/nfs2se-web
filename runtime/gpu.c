@@ -179,7 +179,7 @@ void gpu_publish(GFrame *f) {
                 int32_t p[3], vz; memcpy(p, G + car + 0x9c, 12); memcpy(&vz, G + car + 0xb0, 4);
                 k += snprintf(b + k, sizeof b - k, " %d:(%.2f,%.2f,%.2f %.1f)", i, p[0] / 65536.0, p[1] / 65536.0, p[2] / 65536.0, vz / 65536.0);
             }
-            rt_log("cars @%.3f%s", fmod(now_s(), 1000.0), b);   /* the machine's clock: two games on one machine line up */
+            rt_log("cars @%.4f s%u%s", fmod(now_s(), 1000.0), RD32(0x540f34u), b);   /* the machine's clock: two games on one machine line up */
         }
     }
     static int fps_log = -1; if (fps_log < 0) fps_log = getenv("RT_FPS_LOG") != NULL;
@@ -243,7 +243,7 @@ static uint32_t gltex_par[GPU_MAX_TEX];  /* filter/wrap last set on each texture
 static float max_scale = 4;             /* upper limit for the render scale (rt_gpu_set_max_scale): 1-4 in
                                           * whole steps, or 0.5-1 when the GPU can't keep up even at 1x */
 static GFrame *shown;
-static GLint u_fog_row, ub_gamma, u_res, u_has_tex, u_cc, u_ac, u_tc, u_inv, u_const, u_fogc, u_chroma, u_atest, u_aref, u_fog_on, u_chroma_on;
+static GLint u_ghost, u_fog_row, ub_gamma, u_res, u_has_tex, u_cc, u_ac, u_tc, u_inv, u_const, u_fogc, u_chroma, u_atest, u_aref, u_fog_on, u_chroma_on;
 static GLint ub_swz, ub_rect, ub_key;
 GLuint gpu_target_fbo;                  /* where the finished picture goes (0 = window) */
 
@@ -264,7 +264,7 @@ static const char *FS =
     "in vec4 v_colw; in float v_w; in vec2 v_st;\n"
     "uniform sampler2D u_tex; uniform sampler2D u_fog;\n"
     "uniform bool u_has_tex; uniform ivec4 u_cc, u_ac, u_tc, u_inv;\n"
-    "uniform vec4 u_const, u_fogc, u_chroma; uniform int u_atest; uniform float u_aref, u_fog_row; uniform bool u_fog_on, u_chroma_on;\n"
+    "uniform vec4 u_const, u_fogc, u_chroma; uniform int u_atest; uniform float u_aref, u_fog_row, u_ghost; uniform bool u_fog_on, u_chroma_on;\n"
     "out vec4 o;\n"
     "vec3 fac3(int f, vec3 l, float la, float oa, vec4 t) {\n"
     "  if (f == 0) return vec3(0.0); if (f == 1) return l; if (f == 2) return vec3(oa); if (f == 3) return vec3(la);\n"
@@ -317,6 +317,7 @@ static const char *FS =
     "    float f = texture(u_fog, vec2((log2(max(w, 1.0)) * 16.0 + 0.5) / 256.0, u_fog_row)).r;\n"
     "    rgb = mix(rgb, u_fogc.rgb, f);\n"
     "  }\n"
+    "  if (u_ghost != 0.0) a = u_ghost < 0.0 ? -u_ghost : a * u_ghost;\n"
     "  o = vec4(rgb, a);\n"
     "}\n";
 /* textured quad for overlays / software frames / the final blit */
@@ -352,7 +353,7 @@ static void gl_init(void) {
     u_cc = glGetUniformLocation(prog, "u_cc"); u_ac = glGetUniformLocation(prog, "u_ac"); u_tc = glGetUniformLocation(prog, "u_tc");
     u_inv = glGetUniformLocation(prog, "u_inv"); u_const = glGetUniformLocation(prog, "u_const"); u_fogc = glGetUniformLocation(prog, "u_fogc");
     u_chroma = glGetUniformLocation(prog, "u_chroma"); u_atest = glGetUniformLocation(prog, "u_atest"); u_aref = glGetUniformLocation(prog, "u_aref");
-    u_fog_on = glGetUniformLocation(prog, "u_fog_on"); u_fog_row = glGetUniformLocation(prog, "u_fog_row"); u_chroma_on = glGetUniformLocation(prog, "u_chroma_on");
+    u_ghost = glGetUniformLocation(prog, "u_ghost"); u_fog_on = glGetUniformLocation(prog, "u_fog_on"); u_fog_row = glGetUniformLocation(prog, "u_fog_row"); u_chroma_on = glGetUniformLocation(prog, "u_chroma_on");
     glUseProgram(prog);
     glUniform1i(glGetUniformLocation(prog, "u_tex"), 0); glUniform1i(glGetUniformLocation(prog, "u_fog"), 1);
     prog_blit = link(VSB, FSB);
@@ -455,6 +456,7 @@ static void scissor(const int16_t *clip, int fh) {
 #define UNI4I(loc, a, b, c, d) do { static GLint last_[4]; GLint v_[4] = { a, b, c, d }; \
     if (!uni_known || memcmp(last_, v_, sizeof v_)) { memcpy(last_, v_, sizeof v_); glUniform4i(loc, v_[0], v_[1], v_[2], v_[3]); } } while (0)
 
+#define GHOST_ALPHA 0.45f
 static void apply_state(const GState *s, const GFrame *f) {
     if (!gl_known) bound_tex = 0;      /* 0 is no texture of ours: the next bind_tex0 binds */
     int has_tex = s->tex >= 0 && s->tex < GPU_MAX_TEX && texs[s->tex].rgba;
@@ -481,12 +483,15 @@ static void apply_state(const GState *s, const GFrame *f) {
     UNI1(int, s->alpha_test, glUniform1i(u_atest, v_)); UNI1(int, s->alpha_ref, glUniform1f(u_aref, (float)v_));
     UNI1(int, (s->fog_mode & 0xFF) != 0, glUniform1i(u_fog_on, v_)); UNI1(int, s->fog_tab, glUniform1f(u_fog_row, (v_ + .5f) / GPU_FOG_TABLES));
     UNI1(int, s->chroma_mode != 0, glUniform1i(u_chroma_on, v_));
+    int opaque = s->blend_src == 4 && s->blend_dst == 0;
+    UNI1(float, !s->ghost ? 0 : opaque ? -GHOST_ALPHA : GHOST_ALPHA, glUniform1f(u_ghost, v_));     /* see-through: what is opaque gets this alpha (< 0), the rest its own times this */
     uni_known = 1;
     static int blend, depth, dmask; static GLenum bf[4], dfunc; static int bf_known, dfunc_known;
-    int b = !(s->blend_src == 4 && s->blend_dst == 0);
+    int b = !opaque || s->ghost;
     if (!gl_known || blend != b) { if (b) glEnable(GL_BLEND); else glDisable(GL_BLEND); blend = b; }
     if (b) {
         GLenum nb[4] = { blend_gl(s->blend_src, 1), blend_gl(s->blend_dst, 0), blend_gl(s->blend_asrc, 1), blend_gl(s->blend_adst, 0) };
+        if (opaque) { nb[0] = GL_SRC_ALPHA; nb[1] = GL_ONE_MINUS_SRC_ALPHA; nb[2] = GL_ZERO; nb[3] = GL_ONE; }
         if (!bf_known || memcmp(bf, nb, sizeof nb)) { glBlendFuncSeparate(nb[0], nb[1], nb[2], nb[3]); memcpy(bf, nb, sizeof nb); bf_known = 1; }
     }
     int d = s->depth_mode != 0, m = d && s->depth_mask;
@@ -524,7 +529,7 @@ static void render_frame(GFrame *f) {
         glTexImage2D(GL_TEXTURE_2D, 0, GL_R8, 256, GPU_FOG_TABLES, 0, GL_RED, GL_UNSIGNED_BYTE, f->fog_luts);
         memcpy(fog_last, f->fog_luts, sizeof fog_last); fog_set = 1;
     }
-    glActiveTexture(GL_TEXTURE0);
+    glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, fog_tex);      /* not the last frame's picture, still bound from showing it: WebGL drops an untextured draw that has its own target bound */
     uint32_t applied = UINT32_MAX;
     gl_known = 0;
     gpu_tex_lock();
