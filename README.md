@@ -14,7 +14,8 @@ Open the page, let the game download once, and race. **Play it at [nfs2se.xyz](h
 ![Game files](https://img.shields.io/badge/game%20files-Cloudflare%20R2-e8a032)
 
 Also in your browser: **[nfs3.xyz](https://nfs3.xyz/)** (Need for Speed III: Hot Pursuit) ·
-**[nfs4.xyz](https://nfs4.xyz/)** (Need for Speed: High Stakes)
+**[nfs4.xyz](https://nfs4.xyz/)** (Need for Speed: High Stakes) ·
+**[nfs5.xyz](https://nfs5.xyz/)** (Need for Speed: Porsche Unleashed)
 
 </div>
 
