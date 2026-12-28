@@ -5,6 +5,7 @@
     { "date": "2026-12-28", "items": [
       ["new", "Smooth online. A bad connection no longer freezes your race: your game keeps going and the other cars catch up smoothly. It's on by default, and the room's owner can turn it off in the race settings."],
       ["new", "Joining the daily race takes one click: from 10 minutes before the start, the Join link on the Play page and the notification put everyone in the same room."],
+      ["new", "If your browser shows only 30 frames per second, a line over the game now tells you, and what helps. It is usually a battery saver: Energy Saver in the browser, or Low Power Mode in the system. Reload the page to get it."],
       ["improved", "Online races with Smooth online on: when a player drops out, their car turns see-through and you drive straight through it instead of crashing into it. It turns solid again if they come back."],
       ["improved", "The page has a new look: a new logo, a coast road at sunset on the front, bolder buttons, and LED-style counters and lap times."],
       ["improved", "The Play page lists ten lap records and ten most active players instead of five."],
