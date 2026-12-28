@@ -22,30 +22,33 @@ if (location.protocol === 'http:' && /(^|\.)nfs2se\.xyz$/.test(location.hostname
 <meta property="og:title" content="NFS II SE, in your browser">
 <meta property="og:description" content="The 1997 classic, recompiled for the web. Original handling, tracks and music, no install, online races with friends.">
 <meta property="og:url" content="https://nfs2se.xyz/">
-<meta property="og:image" content="https://nfs2se.xyz/icons/og.png?v=2">
+<meta property="og:image" content="https://nfs2se.xyz/icons/og.png?v=3">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="NFS II SE: play in your browser at nfs2se.xyz. The 1997 classic recompiled, online races with friends. Early build.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="NFS II SE, in your browser">
 <meta name="twitter:description" content="The 1997 classic, recompiled for the web. No install, online races with friends.">
-<meta name="twitter:image" content="https://nfs2se.xyz/icons/og.png?v=2">
+<meta name="twitter:image" content="https://nfs2se.xyz/icons/og.png?v=3">
 <!--
   Look: the game's own 1997 front end, given the lo-fi treatment of the NFS3 page. A warm amber
-  drafting sheet (grid, compass rings, a ladder of gold bars) holds the menu, written in lowercase
-  condensed type that lights up cream when picked, with one big bold action; the rest sits over a
+  drafting sheet (grid, compass rings, a ladder of gold bars) holds the menu, whose
+  picked entry lights up cream; the rest sits over a
   dark globe of rust, olive and ochre lands, and every panel opens with a gold banner like the
   game's dialogs. The globe, the sheet and the wordmark are drawn on small canvases with an
   ordered dither and shown with hard pixels; corners step in 2px, gradients come in bands.
-  Type: Silkscreen (labels, buttons, headings) and Oswald (menu, wordmark), both SIL OFL in fonts/;
-  running text Verdana. No EA logos or artwork are shipped with this page.
+  The Play screen opens on a coast road at sunset, drawn the same way. Type: a pixel font (Silkscreen
+  with a clearer 4 and a slanted bold, fonts/pixel-*) for labels and headings, a tall one of our own
+  (fonts/tall) for the menu and the big buttons, Oswald in the logo (Silkscreen and Oswald: SIL OFL,
+  in fonts/), numbers our own LED digits (fonts/led.woff2); running text Verdana. No EA logos or artwork are shipped with this page.
 -->
 <style>
-  @font-face { font-family: "Silkscreen"; font-weight: 400; font-display: swap; src: url(fonts/silkscreen-latin-400-normal.woff2) format("woff2"); }
-  @font-face { font-family: "Silkscreen"; font-weight: 700; font-display: swap; src: url(fonts/silkscreen-latin-700-normal.woff2) format("woff2"); }
-  @font-face { font-family: "Oswald"; font-weight: 300; font-display: swap; src: url(fonts/oswald-latin-300-normal.woff2) format("woff2"); }
-  @font-face { font-family: "Oswald"; font-weight: 400; font-display: swap; src: url(fonts/oswald-latin-400-normal.woff2) format("woff2"); }
-  @font-face { font-family: "Oswald"; font-weight: 600; font-display: swap; src: url(fonts/oswald-latin-600-normal.woff2) format("woff2"); }
+  @font-face { font-family: "NFS2 Pixel"; font-weight: 400; font-display: swap; src: url(fonts/pixel-400.woff2) format("woff2"); }
+  @font-face { font-family: "NFS2 Pixel"; font-weight: 700; font-display: swap; src: url(fonts/pixel-700.woff2) format("woff2"); }
+  @font-face { font-family: "NFS2 Pixel"; font-weight: 700; font-style: italic; font-display: swap; src: url(fonts/pixel-700-slant.woff2) format("woff2"); }
+  @font-face { font-family: "NFS2 Tall"; font-weight: 400; font-display: swap; src: url(fonts/tall.woff2) format("woff2"); }
+  @font-face { font-family: "Jersey 10"; font-weight: 400; font-display: swap; src: url(fonts/jersey-10.woff2) format("woff2"); }
+  @font-face { font-family: "NFS2 LED"; font-weight: 400; font-display: swap; src: url(fonts/led.woff2) format("woff2"); }
   @font-face { font-family: "Oswald"; font-weight: 700; font-display: block; src: url(fonts/oswald-latin-700-normal.woff2) format("woff2"); }
   /* country flags (Twemoji, CC-BY 4.0: fonts/LICENSE-twemoji-country-flags.md): Windows has no flag emoji. Loaded only when a flag shows. */
   @font-face { font-family: "Twemoji Country Flags"; font-display: swap; unicode-range: U+1F1E6-1F1FF; src: url(fonts/twemoji-country-flags.woff2) format("woff2"); }
@@ -54,8 +57,11 @@ if (location.protocol === 'http:' && /(^|\.)nfs2se\.xyz$/.test(location.hostname
     --gold: #f6c444; --pale: #ffe9a8; --cream: #fff4dc; --ink: #2a1304;
     --text: #f3e3c3; --muted: #bfa47c; --err: #ff6a4a; --ok: #9ad254;
     --hi: #7a3a0e; --lo: #080300;                                 /* bevel light / shade */
-    --px: "Silkscreen", "Courier New", monospace;              /* labels, buttons, headings */
-    --cond: "Oswald", "Arial Narrow", sans-serif;              /* the menu */
+    --px: "NFS2 Pixel", "Silkscreen", "Courier New", monospace;   /* labels, headings: 16px, 24px or 32px, so its pixels stay whole */
+    --btn: 18.667px/1 "Jersey 10", var(--px);       /* small buttons, tabs, Ready: a pixel is 1px */
+    --btn-menu: 22px/1 "NFS2 Tall", var(--px);      /* the menu: 2px */
+    --btn-big: 33px/1 "NFS2 Tall", var(--px);       /* Play, Play Online, Quick Race: 3px */
+    --led: "NFS2 LED", "Courier New", monospace;    /* numbers: counters, lap times */
     --ui: Verdana, Tahoma, "DejaVu Sans", Geneva, sans-serif;  /* running text, as on a 1997 PC */
     /* pixel-rounded corners: 2px steps */
     --notch: polygon(0 4px, 2px 4px, 2px 2px, 4px 2px, 4px 0, calc(100% - 4px) 0, calc(100% - 4px) 2px, calc(100% - 2px) 2px, calc(100% - 2px) 4px, 100% 4px,
@@ -84,58 +90,72 @@ if (location.protocol === 'http:' && /(^|\.)nfs2se\.xyz$/.test(location.hostname
   #bg .scan { position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .16) 0 1px, transparent 1px 3px); }
 
   /* --------------------------------------------------------------- frame */
-  #setup-wrap { position: relative; z-index: 1; min-height: 100vh; display: flex; flex-direction: column; max-width: 1080px; margin: 0 auto;
+  #setup-wrap { position: relative; z-index: 1; min-height: 100vh; display: flex; flex-direction: column; max-width: 1180px; margin: 0 auto;
     padding: calc(14px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left)); }
-  header { display: flex; align-items: center; min-height: 96px; }
+  header { display: flex; align-items: center; }
   #logo { display: block; image-rendering: pixelated; image-rendering: crisp-edges; max-width: 100%; height: auto; }
-  .layout { display: grid; grid-template-columns: 270px 1fr; gap: 20px; margin-top: 10px; align-items: start; flex: 1; }
-  @media (max-width: 760px) { .layout { grid-template-columns: 1fr; } header { min-height: 64px; } }
+  .layout { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 20px; margin-top: 14px; align-items: start; flex: 1; }
+  @media (max-width: 760px) { .layout { grid-template-columns: minmax(0, 1fr); margin-top: 10px; } }
   /* one screen at a time (the menu's data-go, main.js setupScreens) */
   .screen { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
   .hero { display: flex; gap: 12px; flex-wrap: wrap; } .hero:not(:has(> :not([hidden]))) { display: none; }
-  .mbtn.big { height: 44px; font-size: 16px; min-width: 220px; padding: 0 18px 0 22px; }
+  .mbtn.big { height: 56px; min-width: 220px; padding: 0 18px 0 22px; }
   /* big buttons on the dark panels (Play, Play Online, Quick Race, Ready): gold plates like the small ones */
-  .panels .mbtn { display: flex; align-items: center; justify-content: center; height: 46px; min-width: 200px; padding: 0 22px; margin: 0;
-    font: 700 28px/1 var(--cond); text-transform: lowercase; text-align: center; color: var(--ink); clip-path: var(--para); text-shadow: 1px 1px 0 rgba(255, 245, 210, .6);
-    background: linear-gradient(180deg, #fff3c0 0 2px, #ffd860 2px 12px, #f6c444 12px 24px, #e0a030 24px 34px, #b86a14 34px); }
+  .panels .mbtn { display: flex; align-items: center; justify-content: center; height: 56px; min-width: 200px; padding: 0 22px; margin: 0;
+    font: 400 var(--btn-big); text-transform: uppercase; text-align: center; color: var(--ink); clip-path: var(--para); text-shadow: 1px 1px 0 rgba(255, 245, 210, .6);
+    background: linear-gradient(180deg, #fffbd8 0 2px, #ffe27a 2px, #ffcf3a 48%, #f2b022 52%, #d88414 calc(100% - 4px), #7a3a08 calc(100% - 4px)); }
   .panels .mbtn::after { display: none; }
   .panels .mbtn:hover:not(:disabled), .panels .mbtn:focus-visible { color: #000; text-shadow: 1px 1px 0 rgba(255, 245, 210, .6); animation: none;
-    background: linear-gradient(180deg, #fffbe0 0 2px, #ffe88a 2px 12px, #ffd860 12px 24px, #f2b63a 24px 34px, #c97a1e 34px); }
-  .panels .mbtn:not(.go) { color: var(--gold); text-shadow: 2px 2px 0 #000; background: linear-gradient(180deg, #8a4410 0 2px, #5a2a0a 2px 50%, #3a1a06 50%); }
-  .panels .mbtn:not(.go):hover, .panels .mbtn:not(.go):focus-visible { color: var(--cream); text-shadow: 2px 2px 0 #000; background: linear-gradient(180deg, #a85a18 0 2px, #74360e 2px 50%, #4a2208 50%); }
+    background: linear-gradient(180deg, #fff 0 2px, #fff0aa 2px, #ffdf6a 48%, #ffc83e 52%, #ec9a22 calc(100% - 4px), #8a440c calc(100% - 4px)); }
+  .panels .mbtn:not(.go) { color: var(--gold); text-shadow: 2px 2px 0 #000; background: linear-gradient(180deg, #d07a2c 0 2px, #84420f 2px, #682f0a 48%, #562506 52%, #3a1804 calc(100% - 4px), #180a02 calc(100% - 4px)); }
+  .panels .mbtn:not(.go):hover, .panels .mbtn:not(.go):focus-visible { color: var(--cream); text-shadow: 2px 2px 0 #000; background: linear-gradient(180deg, #ec9a40 0 2px, #a2561a 2px, #843f0e 48%, #702f08 52%, #4a2006 calc(100% - 4px), #1e0c02 calc(100% - 4px)); }
   .panels .mbtn:disabled { opacity: .45; cursor: default; }
+  .panels #pick-label { font: 400 var(--btn); letter-spacing: 1px; }
   .panel > .ph .small-link { color: var(--ink); font-weight: bold; }
   .danger { display: flex; justify-content: flex-end; }
   /* the Play screen: two big buttons, the download under them, who's around, the latest records */
-  .home .hero { margin: 4px 0 12px; }
+  .scene { position: relative; height: 216px; margin: 2px 2px 0; overflow: hidden; background: #1a0a04; border-bottom: 2px solid var(--gold); }
+  .scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; }
+  .scene div { position: relative; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; max-width: 25em; padding: 0 0 20px 24px; text-shadow: 0 1px 0 #000, 0 0 8px #1a0802; }
+  .scene h2 { margin: 0 0 8px; font: 700 32px/1.05 var(--px); font-style: italic; text-transform: uppercase; white-space: nowrap; color: #fff; text-shadow: 3px 3px 0 #1c0b02, 0 0 18px #1a0802; }
+  .scene h2 em { display: block; font-style: inherit; color: var(--gold); }
+  .home .hero { margin: 6px 0 10px; }
   .home .hero > .heroitem { flex: 1 1 240px; display: flex; flex-direction: column; gap: 5px; }
   .heroitem .mbtn { width: 100%; }
   .heroitem .sub { font-size: 11px; color: var(--muted); padding-left: 12px; }
-  .pitch { margin: 0 0 12px; font-size: 13px; color: var(--text); }
-  .homegrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .panel .pitch { margin: 0; font-size: 13px; color: var(--cream); }
+  .homegrid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 16px; }
   .homegrid #now { grid-column: 1 / -1; }
-  @media (max-width: 760px) { .homegrid { grid-template-columns: 1fr; } }
+  @media (max-width: 760px) { .homegrid { grid-template-columns: minmax(0, 1fr); }
+    .scene { height: 168px; } .scene div { padding: 0 0 12px 14px; } .scene h2 { font-size: 24px; margin-bottom: 0; white-space: normal; max-width: 5em; } .scene h2 em { white-space: nowrap; } .scene .pitch { display: none; } }
+  @media (min-width: 761px) { .pitch.small { display: none; } } .pitch.small { margin: 0 0 12px !important; }
   .panel.mini .pb { padding-top: 10px; }
   .panel.mini .ph .small-link { margin-left: auto; }
-  .leds { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-bottom: 8px; font: 700 16px/1 var(--px); color: var(--muted); text-transform: lowercase; }
-  .leds > span { display: inline-flex; align-items: center; gap: 6px; } .leds .counter { margin-left: 0; }
+  .nowgrid { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 20px; align-items: center; }
+  @media (max-width: 1040px) { .homegrid, .nowgrid { grid-template-columns: minmax(0, 1fr); } #daily { justify-content: space-between; } }
+  @media (min-width: 761px) and (max-width: 1040px) { .scene div { max-width: 19em; } .scene h2 { font-size: 24px; } }
+  .leds { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-bottom: 10px; font: 400 16px/1 var(--px); color: var(--muted); text-transform: uppercase; }
+  .leds > span { display: inline-flex; align-items: center; gap: 8px; } .leds .counter { margin-left: 0; }
+  @media (max-width: 760px) { .nowgrid { grid-template-columns: minmax(0, 1fr); } .leds { justify-content: space-between; gap: 8px; } .leds > span { flex-direction: column; gap: 6px; } }
   #home-top-list { list-style: none; margin: 0; padding: 0; font-size: 12px; }
-  #home-top-list li { display: grid; grid-template-columns: 1.6em minmax(0, 1fr) auto; gap: 8px; padding: 3px 6px; margin-bottom: 3px;
+  #home-top-list li { display: grid; grid-template-columns: 1.6em minmax(0, 1fr) auto; gap: 8px; align-items: center; min-height: 28px; padding: 3px 8px; margin-bottom: 3px;
     background: linear-gradient(90deg, var(--ochre) 0 3px, rgba(201, 122, 30, .3) 3px, rgba(42, 19, 4, .15)); }
   #home-top-list li.muted { display: block; background: none; }
-  #home-top-list .r { color: var(--muted); text-align: right; font-family: var(--px); } #home-top-list li:first-child .r { color: var(--gold); }
+  #home-top-list .r { color: var(--muted); text-align: right; font: 700 11px/1 var(--ui); } #home-top-list li:first-child .r { color: var(--gold); }
   #home-top-list .n { color: var(--cream); font-weight: bold; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #home-top-list .f { color: var(--ok); }
   #start:not([hidden]) ~ #play-wait, #pick-label:not([hidden]) ~ #play-wait { display: none; }
   .home #status:empty { display: none; }
 
   .small-link { font-size: 11px; color: var(--gold); text-decoration: none; } .small-link:hover { text-decoration: underline; }
   #home-laps-list { list-style: none; margin: 6px 0 0; padding: 0; font-size: 12px; }
-  #home-laps-list li { display: grid; grid-template-columns: minmax(0, 1.4fr) auto minmax(0, 1fr); gap: 10px; align-items: baseline; padding: 4px 8px; cursor: pointer;
+  #home-laps-list li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) 84px; gap: 10px; align-items: center; min-height: 28px; padding: 3px 8px; cursor: pointer;
     background: linear-gradient(90deg, var(--ochre) 0 3px, rgba(201, 122, 30, .3) 3px, rgba(42, 19, 4, .15)); margin-bottom: 3px; }
   #home-laps-list li:hover { background: linear-gradient(90deg, var(--gold) 0 3px, rgba(232, 160, 50, .4) 3px, rgba(42, 19, 4, .2)); }
   #home-laps-list .t { color: var(--cream); font-weight: bold; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #home-laps-list .tm { color: var(--gold); font: 700 16px/1 var(--px); }
-  #home-laps-list .w { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
+  #home-laps-list .t small { font-weight: normal; font-size: 11px; color: var(--muted); }
+  #home-laps-list .tm { grid-column: 3; grid-row: 1; color: var(--gold); font: 400 20px/1 var(--led); text-align: right; }
+  #home-laps-list .w { color: #d8bf98; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @media (max-width: 760px) { #home-laps-list li { grid-template-columns: minmax(0, 1fr) auto; gap: 1px 10px; padding: 5px 8px; } #home-laps-list .tm { grid-column: 2; grid-row: 1 / 3; } #home-laps-list .w { grid-column: 1; font-size: 11px; } }
   .menu .ico, .menu .s { display: none; }
   /* the screen shown: lit like a hovered entry, with the gold bar */
   .mbtn.on { color: var(--cream); text-shadow: 2px 2px 0 var(--rust), 0 0 6px rgba(255, 240, 200, .9); }
@@ -149,13 +169,13 @@ if (location.protocol === 'http:' && /(^|\.)nfs2se\.xyz$/.test(location.hostname
     background: linear-gradient(180deg, #f6c860 0 12%, #eeb04a 12% 30%, #e39a32 30% 52%, #d68626 52% 74%, #c97a1e 74% 90%, #b9661a 90%) 0 0 / 100% 100%;
     box-shadow: inset 2px 2px 0 #ffe08a, inset -2px -2px 0 #6a3208; }
   .mbtn, button, label.btn { cursor: pointer; border: 0; margin: 0; white-space: nowrap; }
-  .mbtn { position: relative; display: block; padding: 2px 4px; text-align: right; text-decoration: none; background: none;
-    font: 300 24px/1.15 var(--cond); text-transform: lowercase; color: var(--ink); text-shadow: 2px 2px 0 rgba(255, 226, 150, .55); }
+  .mbtn { position: relative; display: block; padding: 7px 4px; text-align: right; text-decoration: none; background: none;
+    font: 400 var(--btn-menu); text-transform: uppercase; color: var(--ink); text-shadow: 2px 2px 0 rgba(255, 226, 150, .5); }
   .mbtn::after { content: ""; position: absolute; right: -24px; top: 50%; width: 8px; height: 12px; margin-top: -6px; background: var(--cream); visibility: hidden;
     clip-path: polygon(6px 0, 8px 0, 8px 12px, 6px 12px, 6px 10px, 4px 10px, 4px 8px, 2px 8px, 2px 4px, 4px 4px, 4px 2px, 6px 2px); }
   .mbtn:hover, .mbtn:focus-visible { color: var(--cream); outline: none; text-shadow: 2px 2px 0 var(--rust), 0 0 6px rgba(255, 240, 200, .9); }
   .mbtn:hover::after, .mbtn:focus-visible::after { visibility: visible; }
-  .mbtn.go { font: 700 38px/1 var(--cond); text-transform: uppercase; margin: 2px 0 8px; color: #1c0b02; text-shadow: 3px 3px 0 rgba(255, 226, 150, .6); }
+  .mbtn.go { font: 400 var(--btn-big); color: #1c0b02; text-shadow: 3px 3px 0 rgba(255, 226, 150, .6); }
   .mbtn.go:hover, .mbtn.go:focus-visible { color: var(--cream); text-shadow: 3px 3px 0 var(--rust), 0 0 8px rgba(255, 240, 200, .9); animation: blink 1s steps(2, jump-none) infinite; }
   .mbtn.go:disabled { opacity: .45; cursor: default; animation: none; }
   .mbtn.dim { font-size: 18px; color: rgba(42, 19, 4, .62); margin-top: 2px; }
@@ -165,26 +185,26 @@ if (location.protocol === 'http:' && /(^|\.)nfs2se\.xyz$/.test(location.hostname
   .menu .hint { color: rgba(42, 19, 4, .82); font-size: 11px; text-align: right; padding: 0 4px; } .menu .hint:empty { display: none; } .menu .forget { margin-top: 10px; }
   .tip, .maker { margin-top: 10px; padding: 8px 10px; font-size: 11px; color: var(--ink); text-align: left; clip-path: var(--notch);
     background: rgba(255, 236, 180, .38); box-shadow: inset 2px 0 0 var(--rust), inset 0 -2px 0 rgba(106, 50, 8, .35); }
-  .tip b, .maker b { display: block; font: 700 16px/1.2 var(--px); color: var(--rust); text-transform: lowercase; margin-bottom: 2px; }
+  .tip b, .maker b { display: block; font: 700 16px/1.2 var(--px); color: var(--rust); text-transform: uppercase; margin-bottom: 2px; }
   .maker a { color: var(--ink); font-weight: bold; text-decoration: none; } .maker a:hover { text-decoration: underline; }
   /* the sister sites under the menu: one card each */
   .more { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
-  .more b { display: block; padding-left: 2px; font: 700 16px/1.2 var(--px); color: var(--rust); text-transform: lowercase; }
+  .more b { display: block; padding-left: 2px; font: 700 16px/1.2 var(--px); color: var(--rust); text-transform: uppercase; }
   .more a { display: block; padding: 7px 10px; clip-path: var(--notch); font-size: 11px; line-height: 1.35; color: var(--ink); text-decoration: none;
     background: rgba(255, 236, 180, .38); box-shadow: inset 2px 0 0 var(--rust), inset 0 -2px 0 rgba(106, 50, 8, .35); transition: box-shadow .15s, transform .15s ease-out, background .15s; }
-  .more a span { display: block; font: 700 16px/1.2 var(--px); color: var(--ink); text-transform: lowercase; }
+  .more a span { display: block; font: 400 var(--btn); letter-spacing: 1px; color: var(--ink); }
   .more a:hover, .more a:focus-visible { outline: none; transform: translateX(4px); background: rgba(255, 240, 200, .6); box-shadow: inset 6px 0 0 var(--rust), inset 0 -2px 0 rgba(106, 50, 8, .35); }
   .more a:hover span, .more a:focus-visible span { color: var(--rust); }
   /* the Discord invite in the menu: Discord's colours, the menu's pixel shapes */
   .discord { display: flex; align-items: center; gap: 12px; margin-top: 10px; padding: 10px 14px; clip-path: var(--notch); color: #e3e6ff; font-size: 11px; line-height: 1.3;
     text-align: left; text-decoration: none; background: linear-gradient(180deg, #8790f7 0 2px, #5865f2 2px 55%, #4752c4); box-shadow: inset 0 -2px 0 #2c3390; transition: transform .15s ease-out; }
   .discord svg { width: 36px; height: 36px; flex: none; fill: #fff; filter: drop-shadow(2px 2px 0 #2c3390); }
-  .discord b { display: block; font: 700 16px/1.15 var(--px); color: #fff; text-transform: uppercase; text-shadow: 2px 2px 0 #2c3390; margin-bottom: 2px; }
+  .discord b { display: block; font: 400 var(--btn); letter-spacing: 1px; color: #fff; text-transform: uppercase; text-shadow: 2px 2px 0 #2c3390; margin-bottom: 2px; }
   .discord:hover, .discord:focus-visible { outline: none; transform: translateX(4px); background: linear-gradient(180deg, #a3aaff 0 2px, #6a76ff 2px 55%, #5865f2); }
   .discord:hover b, .discord:focus-visible b { color: var(--gold); }
 
   /* small buttons inside panels: banded gold plates */
-  button { padding: 6px 16px 5px; font: 400 16px/1 var(--px); text-transform: lowercase; color: var(--ink); clip-path: var(--para);
+  button { padding: 6px 16px 5px; font: 400 var(--btn); letter-spacing: 1px; text-transform: uppercase; color: var(--ink); clip-path: var(--para);
     background: linear-gradient(180deg, #fff3c0 0 2px, #ffd860 2px 8px, #f6c444 8px 14px, #e0a030 14px 20px, #b86a14 20px); text-shadow: 1px 1px 0 rgba(255, 245, 210, .6); }
   button:not(.mbtn):hover:not(:disabled) { color: #000; background: linear-gradient(180deg, #fffbe0 0 2px, #ffe88a 2px 8px, #ffd860 8px 14px, #f2b63a 14px 20px, #c97a1e 20px); }
   button.secondary { color: var(--gold); text-shadow: 2px 2px 0 #000; background: linear-gradient(180deg, #8a4410 0 2px, #5a2a0a 2px 50%, #3a1a06 50%); }
@@ -196,12 +216,12 @@ if (location.protocol === 'http:' && /(^|\.)nfs2se\.xyz$/.test(location.hostname
     nav.menu { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; flex-direction: row; gap: 2px; padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
       background: linear-gradient(180deg, #3a1a06, #1e0e04); box-shadow: inset 0 2px 0 var(--gold), 0 -6px 12px rgba(0, 0, 0, .5); }
     nav.menu > :not([data-go]) { display: none; }
-    nav.menu [data-go] { flex: 1 1 0; min-width: 0; height: auto; flex-direction: column; justify-content: center; gap: 3px; padding: 6px 0; clip-path: none; background: none; text-align: center; }
+    nav.menu [data-go] { display: flex; flex: 1 1 0; min-width: 0; height: auto; flex-direction: column; align-items: center; justify-content: center; color: #e0c594; text-shadow: none; gap: 3px; padding: 6px 0; clip-path: none; background: none; text-align: center; }
     nav.menu [data-go]::after { display: none; }
     nav.menu [data-go] .l { display: none; }
     nav.menu [data-go] .s { display: block; font: 700 10px/1 var(--ui); letter-spacing: .04em; }
-    nav.menu .ico { display: block; font: 18px/1 "Segoe UI Symbol", "DejaVu Sans", sans-serif; font-style: normal; }
-    nav.menu [data-go].on { background: linear-gradient(180deg, rgba(246, 196, 68, .18), transparent); box-shadow: inset 0 2px 0 var(--gold); }
+    nav.menu .ico { display: block; height: 24px; } nav.menu .ico svg { display: block; width: 24px; height: 24px; fill: currentColor; shape-rendering: crispEdges; }
+    nav.menu [data-go].on { color: var(--gold); background: linear-gradient(180deg, rgba(246, 196, 68, .18), transparent); box-shadow: inset 0 2px 0 var(--gold); }
   }  .screen h2[tabindex="-1"]:focus { outline: none; }
 
   button:disabled { opacity: .45; cursor: default; }
@@ -217,7 +237,7 @@ if (location.protocol === 'http:' && /(^|\.)nfs2se\.xyz$/.test(location.hostname
   .panel > .ph::before { content: ""; position: absolute; left: 10px; top: 50%; width: 20px; height: 20px; margin-top: -10px;
     clip-path: polygon(6px 0, 14px 0, 14px 2px, 18px 2px, 18px 6px, 20px 6px, 20px 14px, 18px 14px, 18px 18px, 14px 18px, 14px 20px, 6px 20px, 6px 18px, 2px 18px, 2px 14px, 0 14px, 0 6px, 2px 6px, 2px 2px, 6px 2px);
     background: radial-gradient(circle at 40% 38%, #fff3c0 0 3px, #f6c444 3px 6px, #8a3a0c 6px 8px, #2a1304 8px 10px, #e8a032 10px); }
-  .panel > .ph h2 { margin: 0; font: 700 16px/1.2 var(--px); text-transform: lowercase; color: var(--ink); text-shadow: 2px 2px 0 rgba(255, 245, 210, .55); }
+  .panel > .ph h2 { margin: 0; font: 700 16px/1.2 var(--px); font-style: italic; text-transform: uppercase; color: var(--ink); text-shadow: 2px 2px 0 rgba(255, 245, 210, .55); }
   .panel > .pb { padding: 10px 14px 14px; }
   .panel p { margin: 6px 0; }
   .muted { color: var(--muted); }
@@ -228,7 +248,7 @@ if (location.protocol === 'http:' && /(^|\.)nfs2se\.xyz$/.test(location.hostname
   progress::-webkit-progress-value { background: repeating-linear-gradient(90deg, var(--gold) 0 6px, var(--amber) 6px 8px, transparent 8px 10px); }
   progress::-moz-progress-bar { background: repeating-linear-gradient(90deg, var(--gold) 0 6px, var(--amber) 6px 8px, transparent 8px 10px); }
   .specs { display: grid; grid-template-columns: auto 1fr; gap: 3px 14px; margin: 8px 0 0; font-size: 12px; }
-  .specs dt { color: var(--gold); font: 700 16px/1.3 var(--px); text-transform: lowercase; } .specs dd { margin: 0; color: var(--text); }
+  .specs dt { color: var(--gold); font: 700 16px/1.3 var(--px); text-transform: uppercase; } .specs dd { margin: 0; color: var(--text); }
   .steps { margin: 0; padding-left: 0; list-style: none; counter-reset: s; }
   .steps li { counter-increment: s; position: relative; padding: 6px 0 6px 40px; border-bottom: 2px solid rgba(246, 196, 68, .14); color: var(--text); }
   .steps li::before { content: counter(s); position: absolute; left: 0; top: 5px; width: 28px; height: 22px; display: grid; place-items: center; clip-path: var(--para);
@@ -237,7 +257,7 @@ if (location.protocol === 'http:' && /(^|\.)nfs2se\.xyz$/.test(location.hostname
   .steps + .specs { margin-top: 12px; }
   .twocol { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
   @media (max-width: 760px) { .twocol { grid-template-columns: 1fr; } }
-  h3.minor, .bar h3 { margin: 0 0 6px; font: 700 16px/1.2 var(--px); color: var(--cream); text-transform: lowercase; text-shadow: 2px 2px 0 #000; }
+  h3.minor, .bar h3 { margin: 0 0 6px; font: 400 16px/1.2 var(--px); color: var(--cream); text-transform: uppercase; text-shadow: 2px 2px 0 #000; }
   h3.minor::before, .bar h3::before { content: "» "; color: var(--gold); }
   .ticks { list-style: none; margin: 0; padding: 0; }
   .ticks li { position: relative; padding: 5px 0 5px 22px; color: var(--text); border-bottom: 2px solid rgba(246, 196, 68, .12); }
@@ -249,23 +269,24 @@ if (location.protocol === 'http:' && /(^|\.)nfs2se\.xyz$/.test(location.hostname
   .credit-line { margin-top: 12px !important; font-size: 11px; } .credit-line a { color: var(--gold); }
 
   /* ---------------------------------------------------------- online lobby */
-  .pill { font: 700 16px/1.1 var(--px); color: var(--pale); padding: 1px 8px; background: #2a1304; text-transform: lowercase; clip-path: var(--notch); box-shadow: inset 0 0 0 2px #6a3208; }
+  .pill { font: 400 16px/1.1 var(--px); color: var(--pale); padding: 1px 8px; background: #2a1304; text-transform: uppercase; clip-path: var(--notch); box-shadow: inset 0 0 0 2px #6a3208; }
   .pill.ok { color: var(--ok); box-shadow: inset 0 0 0 2px #3a5a14; } .pill.ok::before { content: "■ "; }
   .pill.bad { color: var(--err); box-shadow: inset 0 0 0 2px #7a2a14; }
   #online input, #online select, #name-dlg input { background: #0a0400; color: var(--text); border: 0; border-radius: 0; padding: 5px 7px; font: 13px var(--ui); width: 100%;
     box-shadow: inset 2px 2px 0 #000, inset -2px -2px 0 var(--hi); }
-  #online label { display: block; color: var(--muted); font: 700 16px/1.4 var(--px); text-transform: lowercase; }
+  #online label { display: block; color: var(--muted); font: 400 16px/1.4 var(--px); text-transform: uppercase; }
   #online .check { display: flex; align-items: center; gap: 8px; align-self: end; padding-bottom: 6px; text-transform: none; font: 12px var(--ui); }
   #online .check input { width: auto; accent-color: var(--gold); }
   .namebox { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-  #name-dlg label { color: var(--muted); font: 700 16px/1.4 var(--px); text-transform: lowercase; }
+  #name-dlg label { color: var(--muted); font: 400 16px/1.4 var(--px); text-transform: uppercase; }
   /* the player's chip in the header: flag, name, edit */
-  header { flex-wrap: wrap; gap: 8px 16px; }
+  header { gap: 10px; }
   .chip { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; text-transform: none; font: 700 13px/1.2 var(--ui); color: var(--cream);
     background: linear-gradient(180deg, #3a1a06, #1e0e04); box-shadow: inset 0 2px 0 var(--gold), inset 2px 0 0 #6a3208, inset -2px -2px 0 var(--lo); }
   .chip i { font-style: normal; color: var(--gold); }
   .chip .flag { margin-right: 0; }
-  @media (max-width: 760px) { .chip { padding: 4px 8px; font-size: 12px; } }
+  .chip { min-width: 0; } #me-name { overflow: hidden; text-overflow: ellipsis; }
+  @media (max-width: 760px) { .chip { padding: 8px 8px; font-size: 11px; gap: 4px; } }
   .namebox input { max-width: 220px; }
   /* the name's state (players.mjs): yours, another player's, ... and the passphrase link */
   .namehint { margin: 6px 0 0; font-size: 12px; color: var(--muted); }
@@ -283,7 +304,7 @@ if (location.protocol === 'http:' && /(^|\.)nfs2se\.xyz$/.test(location.hostname
   .msg { color: var(--err); font-weight: bold; margin: 8px 0 0; }
   .tablewrap { overflow-x: auto; margin-top: 8px; box-shadow: inset 0 0 0 2px var(--bark); }
   #rooms { width: 100%; border-collapse: collapse; font-size: 12px; }
-  #rooms th { text-align: left; color: var(--ink); font: 700 16px/1 var(--px); text-transform: lowercase; padding: 6px 8px; background: linear-gradient(180deg, #fff3c0 0 2px, #f6c444 2px 50%, #d98e22 50%); }
+  #rooms th { text-align: left; color: var(--ink); font: 700 16px/1 var(--px); text-transform: uppercase; padding: 6px 8px; background: linear-gradient(180deg, #fff3c0 0 2px, #f6c444 2px 50%, #d98e22 50%); }
   #rooms td { padding: 6px 8px; border-top: 2px solid #2a1304; vertical-align: middle; }
   #rooms td.race { color: var(--text); font-size: 11px; } #rooms td.race b { color: var(--cream); font-size: 12px; }   /* the column, not the gold .tag.race in it */
   #rooms .ready { color: var(--ok); font-size: 11px; white-space: nowrap; }
@@ -302,7 +323,7 @@ if (location.protocol === 'http:' && /(^|\.)nfs2se\.xyz$/.test(location.hostname
   #rooms td:last-child { text-align: right; }
   #rooms .rname { font-weight: bold; color: var(--cream); }
   #rooms .sub { color: var(--muted); font: 11px var(--ui); margin: 0; }
-  .tag { display: inline-block; font: 700 16px/1 var(--px); text-transform: lowercase; padding: 1px 4px; margin-left: 6px; background: var(--bark); color: var(--pale); }
+  .tag { display: inline-block; font: 700 16px/1 var(--px); text-transform: uppercase; padding: 1px 4px; margin-left: 6px; background: var(--bark); color: var(--pale); }
   .tag.race { background: var(--gold); color: var(--ink); }
   .ping-good { color: var(--ok); font-weight: bold; } .ping-ok { color: var(--gold); font-weight: bold; } .ping-bad { color: var(--err); font-weight: bold; }
   #rooms-empty { margin-top: 10px; }
@@ -320,7 +341,7 @@ if (location.protocol === 'http:' && /(^|\.)nfs2se\.xyz$/.test(location.hostname
   #room-grid .card { margin-top: 0; }
   .rcol { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
   .race-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-bottom: 8px; }
-  .race-head b { font: 700 16px/1.2 var(--px); color: var(--gold); text-transform: lowercase; text-shadow: 2px 2px 0 var(--rust); }
+  .race-head b { font: 700 16px/1.2 var(--px); color: var(--gold); text-transform: uppercase; text-shadow: 2px 2px 0 var(--rust); }
   #race-sub { color: var(--text); font-size: 12px; }
   .ropts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; }
   @media (max-width: 640px) { #room-grid .rcol:last-child { order: -1; } }   /* phones: the players and the chat first */
@@ -337,7 +358,7 @@ if (location.protocol === 'http:' && /(^|\.)nfs2se\.xyz$/.test(location.hostname
   #res-sub { color: var(--text); font-size: 12px; }
   /* after an online race: the game waits behind the room (main.js park()) */
   body.parked #screen, body.parked #touch, body.parked #chat-ov, body.parked #fps, body.parked #loadbadge { visibility: hidden; }
-  #car-card h4 { margin: 0 0 6px; font: 700 16px/1.2 var(--px); color: var(--gold); text-transform: lowercase; }
+  #car-card h4 { margin: 0 0 6px; font: 700 16px/1.2 var(--px); color: var(--gold); text-transform: uppercase; }
   .colors { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; font-size: 11px; color: var(--muted); }
   .swatches { display: flex; gap: 4px; flex-wrap: wrap; }
   .swatch { display: inline-block; width: 12px; height: 12px; vertical-align: -2px; margin-right: 5px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .35); }
@@ -369,10 +390,10 @@ if (location.protocol === 'http:' && /(^|\.)nfs2se\.xyz$/.test(location.hostname
   #chat-form { display: flex; gap: 6px; } #chat-form input { flex: 1; min-width: 0; }
   #ready-bar { position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px 12px; margin-top: 12px; padding: 8px 10px;
     background: linear-gradient(180deg, #3a1a06, #1e0e04); box-shadow: inset 0 2px 0 var(--gold); }
-  #cd-text { flex: 1 1 200px; font: 700 16px/1.2 var(--px); color: var(--text); text-transform: lowercase; }
+  #cd-text { flex: 1 1 200px; font: 700 16px/1.2 var(--px); color: var(--text); text-transform: uppercase; }
   #cd-text.live { color: var(--gold); }
   #owner-ctl { display: flex; gap: 6px; }
-  #ready-btn { min-width: 170px; }
+  .panels #ready-btn { min-width: 170px; height: 46px; font: 400 var(--btn-menu); }
   #ready-btn.on { filter: hue-rotate(80deg); }
   /* chat over the running game */
   #chat-ov { position: fixed; left: 8px; top: 8px; z-index: 40; max-width: min(420px, 70vw); pointer-events: none; font: 13px var(--ui); }
@@ -385,12 +406,12 @@ if (location.protocol === 'http:' && /(^|\.)nfs2se\.xyz$/.test(location.hostname
   #chat-ov-n:not(:empty) { margin-left: 4px; color: var(--gold); }
 
   /* ---------------------------------------------------------- 1997 extras */
-  .ticker { margin-top: 14px; overflow: hidden; white-space: nowrap; font: 700 16px/1 var(--px); color: var(--pale); padding: 6px 0; text-transform: lowercase;
+  .ticker { margin-top: 14px; overflow: hidden; white-space: nowrap; font: 700 16px/1 var(--px); color: var(--pale); padding: 6px 0; text-transform: uppercase;
     background: linear-gradient(180deg, var(--gold) 0 2px, #2a1304 2px calc(100% - 2px), var(--gold) calc(100% - 2px)); }
   .ticker span { display: inline-block; padding-left: 100%; animation: tick 46s steps(460) infinite; animation-delay: -9s; }
   .ticker b { color: var(--gold); }
   @keyframes tick { to { transform: translateX(-100%); } }
-  footer { margin-top: 14px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; color: var(--muted); font: 400 16px/1.2 var(--px); padding-bottom: 6px; text-transform: lowercase; }
+  footer { margin-top: 14px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; color: var(--muted); font: 11px/1.6 var(--ui); padding-bottom: 6px; }
   .credits { text-align: right; } .credits a { color: var(--gold); text-decoration: none; } .credits a:hover { text-decoration: underline; }
   @media (max-width: 760px) { .credits { text-align: left; } }
   .badges { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -399,21 +420,24 @@ if (location.protocol === 'http:' && /(^|\.)nfs2se\.xyz$/.test(location.hostname
   .badge.b1 { background: linear-gradient(180deg, #c45a1c 0 50%, #7a2c08 50%); } .badge.b2 { background: linear-gradient(180deg, #ffe08a 0 50%, #e0a030 50%); color: var(--ink); }
   .badge.b3 { background: linear-gradient(180deg, #4e7a22 0 50%, #26420c 50%); } .badge.b4 { background: #000; color: var(--gold); }
   .counter { display: inline-flex; gap: 2px; margin-left: 6px; vertical-align: middle; }
-  .counter i { font: 700 16px/1 var(--px); font-style: normal; background: #000; color: var(--gold); padding: 2px 3px; box-shadow: inset 0 0 0 1px #3a1a06; }
+  .counter i { position: relative; width: 19px; font: 400 20px/1 var(--led); font-style: normal; background: linear-gradient(180deg, #1c0e02, #0a0500); color: #ffb02e; padding: 4px 4px 3px 3px; box-shadow: inset 0 0 0 1px #5a3008; text-shadow: 0 0 6px rgba(255, 160, 30, .55); }
+  .counter i::before { content: "8"; position: absolute; left: 3px; color: rgba(255, 170, 40, .12); text-shadow: none; }
+  /* the LED displays' unlit segments, so every time fills the same box */
+  .tm, #daily .cd time { position: relative; } .tm::before, #daily .cd time::before { content: "8:88.88"; position: absolute; right: 0; top: 0; opacity: .11; text-shadow: none; } #daily .cd time::before { content: "88:88"; }
 
   /* ------------------------------------------------------- settings, mods */
-  .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 18px; margin-top: 8px; }
+  .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; margin-top: 8px; }
   @media (max-width: 600px) { .opts { grid-template-columns: 1fr; } }
-  .opt { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; align-items: start; padding: 7px 8px; cursor: pointer; background: rgba(10, 4, 0, .5); box-shadow: inset 2px 0 0 var(--bark); }
+  .opt { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; align-items: start; align-content: start; padding: 10px 12px; cursor: pointer; background: rgba(10, 4, 0, .5); box-shadow: inset 2px 0 0 var(--bark); }
   .opt:hover { box-shadow: inset 2px 0 0 var(--gold); }
-  .opt b { display: block; color: var(--cream); font: 700 16px/1.25 var(--px); text-transform: lowercase; }
-  .opt i { display: block; font-style: normal; color: var(--muted); font-size: 11px; line-height: 1.4; }
+  .opt b { display: block; color: var(--cream); font: 700 13px/1.35 var(--ui); margin-bottom: 2px; }
+  .opt i { display: block; font-style: normal; color: #d0b48a; font-size: 11px; line-height: 1.5; }
   .opt.sel { grid-template-columns: 1fr; cursor: default; }
   .opt input[type=checkbox] { appearance: none; -webkit-appearance: none; width: 18px; height: 18px; margin: 1px 0 0; background: #0a0400; cursor: pointer;
     box-shadow: inset 2px 2px 0 #000, inset -2px -2px 0 var(--hi); }
   .opt input[type=checkbox]:checked { background: linear-gradient(var(--gold), var(--gold)) 5px 5px / 8px 8px no-repeat, #0a0400; }
   .opt select { background: #0a0400; color: var(--text); border: 0; border-radius: 0; padding: 5px 7px; font: 13px var(--ui); width: 100%; box-shadow: inset 2px 2px 0 #000, inset -2px -2px 0 var(--hi); }
-  .opt .range { display: flex; align-items: center; gap: 10px; } .opt input[type=range] { flex: 1; accent-color: var(--gold); } .opt output { min-width: 3.2em; color: var(--gold); font: 700 16px var(--px); }
+  .opt .range { display: flex; align-items: center; gap: 10px; } .opt input[type=range] { flex: 1; accent-color: var(--gold); } .opt output { min-width: 3.2em; color: var(--gold); font: 700 13px var(--ui); }
   .modsmall { font-size: 11px; color: var(--muted); } .modsmall b { color: var(--cream); }
   #mods .opt { margin-top: 6px; } #mods-line { margin: 8px 0 0; font-weight: bold; } #mods-line.err { color: var(--err); }
 
@@ -421,7 +445,7 @@ if (location.protocol === 'http:' && /(^|\.)nfs2se\.xyz$/.test(location.hostname
   #screen { display: none; position: fixed; inset: 0; z-index: 2; width: 100vw; height: 100vh; height: 100dvh; background: #000; touch-action: none; }
   canvas#canvas { width: 100%; height: 100%; display: block; image-rendering: auto; }
   #fps { position: fixed; z-index: 3; right: calc(10px + env(safe-area-inset-right)); bottom: calc(8px + env(safe-area-inset-bottom)); color: #fff9; font: 400 16px var(--px); pointer-events: none; }
-  #hint { position: fixed; z-index: 3; left: calc(12px + env(safe-area-inset-left)); bottom: calc(8px + env(safe-area-inset-bottom)); color: #fff8; font: 400 16px var(--px); pointer-events: none; text-transform: lowercase; }
+  #hint { position: fixed; z-index: 3; left: calc(12px + env(safe-area-inset-left)); bottom: calc(8px + env(safe-area-inset-bottom)); color: #fff8; font: 400 16px var(--px); pointer-events: none; text-transform: uppercase; }
   #fullscreen { position: fixed; z-index: 4; right: calc(8px + env(safe-area-inset-right)); top: calc(8px + env(safe-area-inset-top)); width: 34px; height: 34px; display: grid; place-items: center; padding: 0; clip-path: none;
     background: rgba(0, 0, 0, .45); box-shadow: inset 0 0 0 2px #fff4; color: #fffc; opacity: .55; text-shadow: none; }
   #fullscreen:hover, #fullscreen:focus-visible { opacity: 1; background: rgba(0, 0, 0, .6); }
@@ -494,9 +518,9 @@ if (location.protocol === 'http:' && /(^|\.)nfs2se\.xyz$/.test(location.hostname
   #touch:not([data-steer=buttons]) :is(.c-left, .c-right), #touch:not([data-steer=stick]) .tstick,
   #touch:not([data-steer=tilt]) .c-center, #touch:not([data-gears]) :is(.c-gdown, .c-gup) { display: none; }
   #touch .ttoast { direction: ltr; position: absolute; left: 50%; top: 28%; transform: translateX(-50%); max-width: min(90vw, 460px); padding: 8px 14px; text-align: center;
-    background: rgba(0, 0, 0, .7); color: var(--gold); font: 700 14px/1.3 var(--px); text-transform: lowercase; }
+    background: rgba(0, 0, 0, .7); color: var(--gold); font: 700 14px/1.3 var(--px); text-transform: uppercase; }
   #touch .trotate { position: absolute; top: calc(56px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: none; padding: 6px 12px; white-space: nowrap;
-    background: rgba(0, 0, 0, .6); color: var(--gold); font: 700 14px var(--px); text-transform: lowercase; }
+    background: rgba(0, 0, 0, .6); color: var(--gold); font: 700 14px var(--px); text-transform: uppercase; }
   @media (orientation: portrait) { #touch .trotate { display: block; } }
   body:not(.touchdev) .touch-set { display: none; }
   body.touch #hint { display: none; }
@@ -520,16 +544,19 @@ if (location.protocol === 'http:' && /(^|\.)nfs2se\.xyz$/.test(location.hostname
   #live-names { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
   .ntag { font-size: 11px; padding: 1px 7px; background: var(--bark); color: var(--pale); }
   .ntag.racing { background: var(--gold); color: var(--ink); font-weight: bold; }
-  #daily { margin: 6px 0; font-size: 12px; } #daily b { color: var(--gold); } #daily .live { color: var(--ok); display: inline; animation: pulse 1s steps(2, jump-none) infinite; }
+  #daily { display: grid; grid-template-columns: auto auto; gap: 2px 14px; align-items: center; margin: 0; padding: 10px 14px; font-size: 11px; color: var(--text); background: rgba(12, 5, 1, .6); box-shadow: inset 3px 0 0 var(--gold); }
+  #daily b { color: var(--gold); font: 700 16px/1.2 var(--px); text-transform: uppercase; } #daily .cd { grid-column: 2; grid-row: 1 / 3; text-align: right; } #daily .cd time { display: block; font: 400 25px/1 var(--led); color: #ffb02e; text-shadow: 0 0 6px rgba(255, 160, 30, .5); }
+  #daily .cd small { font-size: 10px; color: var(--muted); } #daily .live { color: var(--ok); margin: 0; font: 400 16px/1.2 var(--px); animation: pulse 1s steps(2, jump-none) infinite; }
+  #daily-join { font-weight: 700; white-space: nowrap; }
   #notify.on { color: var(--ok); }
   #top { margin-top: 8px; } .tabs { display: flex; gap: 4px; }
-  .tabs button { font-size: 16px; padding: 2px 8px; background: var(--bark); color: var(--muted); box-shadow: inset 0 0 0 2px #5a2a0a; clip-path: none; text-shadow: none; }
+  .tabs button { font: 400 var(--btn); padding: 2px 8px; background: var(--bark); color: var(--muted); box-shadow: inset 0 0 0 2px #5a2a0a; clip-path: none; text-shadow: none; }
   .tabs button.on { background: var(--gold); color: var(--ink); box-shadow: none; }
   .tabs.big { display: flex; gap: 4px; margin-bottom: 12px; } .tabs.big button { flex: 1 1 0; padding: 6px 8px; }
   #rec-active .bar { margin-top: 0; }
   .lapnote summary, .moreopts summary, .modinfo summary { cursor: pointer; }
   .lapnote { margin-top: 10px; font-size: 11px; } .lapnote[open] summary { margin-bottom: 4px; }
-  .moreopts { margin-top: 12px; } .moreopts > summary { color: var(--gold); font: 700 16px/1.3 var(--px); text-transform: lowercase; }
+  .moreopts { margin-top: 12px; } .moreopts > summary { color: var(--gold); font: 700 16px/1.3 var(--px); text-transform: uppercase; }
   .modinfo { margin: 4px 0 0; font-size: 11px; color: var(--muted); }
   .opt .modsline { display: block; font-style: normal; font-size: 11px; color: var(--gold); margin-top: 3px; } .opt .modsline:empty { display: none; }
   .opt progress { display: block; width: 100%; margin-top: 4px; }
@@ -577,16 +604,16 @@ if (location.protocol === 'http:' && /(^|\.)nfs2se\.xyz$/.test(location.hostname
   #padask svg { display: block; width: 168px; height: auto; margin: 18px auto 6px; }
   #padask svg .press { animation: padpress 1s steps(2) infinite; }
   @keyframes padpress { 50% { fill: var(--gold); } }
-  #padask p { margin: 10px auto 0; max-width: 30em; color: var(--pale); font: 400 16px/1.4 var(--px); text-transform: lowercase; }
+  #padask p { margin: 10px auto 0; max-width: 30em; color: var(--pale); font: 400 16px/1.4 var(--px); text-transform: uppercase; }
   #padask p.big { color: var(--cream); font-size: 22px; }
   #padask button { margin-top: 18px; }
   @media (prefers-reduced-motion: reduce) { #padask svg .press { animation: none; fill: var(--gold); } }
-  #loading .ltitle { font: 700 32px/1.1 var(--px); color: var(--gold); text-transform: uppercase; font-style: italic; text-shadow: 2px 2px 0 var(--rust), 4px 4px 0 #000; }
-  #loading-text { margin-top: 10px; color: var(--pale); font: 400 16px var(--px); text-transform: lowercase; }
+  #logo-cover { display: block; max-width: calc(100vw - 32px); margin: 0 auto 22px; } #loading .ltitle { font: 700 32px/1.1 var(--px); color: var(--gold); text-transform: uppercase; font-style: italic; text-shadow: 2px 2px 0 var(--rust), 4px 4px 0 #000; }
+  #loading-text { margin-top: 10px; color: var(--pale); font: 400 16px var(--px); text-transform: uppercase; }
   .lbar { width: 224px; height: 10px; margin: 14px auto 0; background: #0a0400; box-shadow: inset 2px 2px 0 #000, inset -2px -2px 0 var(--hi); overflow: hidden; }
   .lbar i { display: block; width: 64px; height: 100%; background: repeating-linear-gradient(90deg, var(--gold) 0 6px, var(--amber) 6px 8px); animation: lmove 1.2s steps(14) infinite; }
   @keyframes lmove { from { transform: translateX(-64px); } to { transform: translateX(224px); } }
-  #loadbadge { position: fixed; right: calc(12px + env(safe-area-inset-right)); bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 20; font: 700 16px/1 var(--px); color: var(--ink); background: var(--gold); padding: 4px 10px; text-transform: lowercase; clip-path: var(--notch); }
+  #loadbadge { position: fixed; right: calc(12px + env(safe-area-inset-right)); bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 20; font: 700 16px/1 var(--px); color: var(--ink); background: var(--gold); padding: 4px 10px; text-transform: uppercase; clip-path: var(--notch); }
   @media (prefers-reduced-motion: reduce) { .more a { transition: none; } .more a:hover { transform: none; } .lbar i, .live.on::before, #daily .live, .ticker span, .mbtn.go:hover { animation: none !important; } }
   /* What's New (setupChangelog in main.js): a dialog over the page */
   #changelog { --cl: var(--gold); padding: 0; border: 0; background: transparent; color: var(--text); width: min(680px, calc(100vw - 32px)); max-width: none; max-height: none; overflow: visible; }
@@ -599,7 +626,7 @@ if (location.protocol === 'http:' && /(^|\.)nfs2se\.xyz$/.test(location.hostname
   #changelog .ph button { padding: 4px 10px; font-size: 13px; }
   #changelog-list { overflow-y: auto; overscroll-behavior: contain; padding: 4px 16px 6px; font: 13px/1.5 var(--ui); }
   #changelog-list section + section { border-top: 2px dotted rgba(140, 160, 230, .25); }
-  #changelog-list h3 { margin: 12px 0 8px; font: 700 15px/1.2 var(--px); color: var(--cl); text-transform: lowercase; }
+  #changelog-list h3 { margin: 12px 0 8px; font: 700 15px/1.2 var(--px); color: var(--cl); text-transform: uppercase; }
   #changelog-list h3 i { margin-left: 8px; padding: 1px 6px; font: 400 11px/1.3 var(--px); font-style: normal; color: #000; background: var(--cl); text-transform: uppercase; vertical-align: 2px; }
   #changelog-list ul { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 7px; }
   #changelog-list li { display: grid; grid-template-columns: 58px 1fr; gap: 10px; align-items: baseline; }
@@ -631,18 +658,18 @@ if (location.protocol === 'http:' && /(^|\.)nfs2se\.xyz$/.test(location.hostname
 
 <main id="setup-wrap">
   <header>
-    <h1 class="sr">Need for Speed II: Special Edition, web runtime</h1>
-    <canvas id="logo" width="240" height="60" aria-hidden="true"></canvas>
+    <h1 class="sr">Need for Speed II: Special Edition</h1>
+    <canvas id="logo" width="600" height="150" aria-hidden="true"></canvas>
     <button id="me-chip" class="chip" type="button" aria-haspopup="dialog" title="Your name: change it, or race as you on another device"><span id="me-flag"></span><span id="me-name">Player</span><i aria-hidden="true">✎</i></button>
   </header>
 
   <div class="layout">
     <nav class="menu" aria-label="Screens">
-      <a class="mbtn" href="#play" data-go="play"><i class="ico" aria-hidden="true">▶</i><span class="l">Play</span><span class="s">Play</span></a>
-      <a class="mbtn" href="#online" data-go="online"><i class="ico" aria-hidden="true">⚑</i><span class="l">Play Online</span><span class="s">Online</span></a>
-      <a class="mbtn" href="#records" data-go="records"><i class="ico" aria-hidden="true">★</i><span class="l">Lap Records</span><span class="s">Records</span></a>
-      <a class="mbtn" href="#options" data-go="options"><i class="ico" aria-hidden="true">⚙</i><span class="l">Options</span><span class="s">Options</span></a>
-      <a class="mbtn" href="#about" data-go="about"><i class="ico" aria-hidden="true">?</i><span class="l">About</span><span class="s">More</span></a>
+      <a class="mbtn" href="#play" data-go="play"><i class="ico" aria-hidden="true"><svg viewBox="0 0 12 12"><path fill-rule="evenodd" d="M3 1h2v1h2v1h2v1h1v1h1v2h-1v1H9v1H7v1H5v1H3z"/></svg></i><span class="l">Play</span><span class="s">Play</span></a>
+      <a class="mbtn" href="#online" data-go="online"><i class="ico" aria-hidden="true"><svg viewBox="0 0 12 12"><path fill-rule="evenodd" d="M2 1h1v10H2zM3 1h2v2H3zM7 1h2v2H7zM5 3h2v2H5zM9 3h2v2H9zM3 5h2v2H3zM7 5h2v2H7z"/></svg></i><span class="l">Play Online</span><span class="s">Online</span></a>
+      <a class="mbtn" href="#records" data-go="records"><i class="ico" aria-hidden="true"><svg viewBox="0 0 12 12"><path fill-rule="evenodd" d="M3 1h6v1h2v3h-1v1H9v1H8v1H7v2h2v1H3v-1h2V8H4V7H3V6H2V5H1V2h2zM2 3v2h1V3zM9 3v2h1V3z"/></svg></i><span class="l">Lap Records</span><span class="s">Records</span></a>
+      <a class="mbtn" href="#options" data-go="options"><i class="ico" aria-hidden="true"><svg viewBox="0 0 12 12"><path fill-rule="evenodd" d="M1 2h10v1H1zM7 1h2v3H7zM1 6h10v1H1zM3 5h2v3H3zM1 10h10v1H1zM8 9h2v3H8z"/></svg></i><span class="l">Options</span><span class="s">Options</span></a>
+      <a class="mbtn" href="#about" data-go="about"><i class="ico" aria-hidden="true"><svg viewBox="0 0 12 12"><path fill-rule="evenodd" d="M1 5h2v2H1zM5 5h2v2H5zM9 5h2v2H9z"/></svg></i><span class="l">About</span><span class="s">More</span></a>
       <a class="mbtn" id="changelog-open" href="#changelog">What's New… <i class="clnew">new</i></a>
       <div class="sep"></div>
       <a class="discord" href="https://discord.gg/sAjTGE7gkw" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg><span><b>Join our Discord</b>Help, bug reports, ideas, races</span></a>
@@ -665,9 +692,11 @@ if (location.protocol === 'http:' && /(^|\.)nfs2se\.xyz$/.test(location.hostname
 
       <section class="screen" data-screen="play" aria-label="Play">
       <section class="panel home">
+        <div class="scene"><canvas id="pursuit" aria-hidden="true"></canvas>
+          <div><h2>The world's <em>fastest</em></h2>
+            <p class="pitch">The real Need for Speed II: Special Edition from 1997, running right here in your browser. No install, no emulator.</p></div></div>
         <div class="pb">
-          <h2 class="sr">Play</h2>
-          <p class="pitch">The real Need for Speed II: Special Edition from 1997, running right here in your browser: no install, no emulator. Race the exotics on your own, or take on players from around the world.</p>
+          <p class="pitch small">The real Need for Speed II: Special Edition from 1997, right here in your browser. No install, no emulator.</p>
           <div class="hero">
             <div class="heroitem">
               <button id="start" class="mbtn go big" hidden>Play</button>
@@ -690,14 +719,16 @@ if (location.protocol === 'http:' && /(^|\.)nfs2se\.xyz$/.test(location.hostname
       <div class="homegrid">
         <section class="panel mini" id="now">
           <div class="ph"><h2>Right Now</h2></div>
-          <div class="pb">
-            <div class="leds">
-              <span title="On this site right now"><span class="counter" id="now-site"><i>0</i><i>0</i><i>0</i></span>on the site</span>
-              <span title="In online rooms, racing or about to"><span class="counter" id="now-online"><i>0</i><i>0</i><i>0</i></span>in rooms</span>
-              <span title="Open online rooms"><span class="counter" id="now-rooms"><i>0</i><i>0</i><i>0</i></span>rooms</span>
+          <div class="pb nowgrid">
+            <div>
+              <div class="leds">
+                <span title="On this site right now"><span class="counter" id="now-site"><i>0</i><i>0</i><i>0</i></span>on site</span>
+                <span title="In online rooms, racing or about to"><span class="counter" id="now-online"><i>0</i><i>0</i><i>0</i></span>online</span>
+                <span title="Open online rooms"><span class="counter" id="now-rooms"><i>0</i><i>0</i><i>0</i></span>rooms</span>
+              </div>
+              <p id="live-line" class="live">…</p>
+              <div id="live-names"></div>
             </div>
-            <p id="live-line" class="live">…</p>
-            <div id="live-names"></div>
             <p id="daily" hidden></p>
           </div>
         </section>
@@ -866,7 +897,7 @@ if (location.protocol === 'http:' && /(^|\.)nfs2se\.xyz$/.test(location.hostname
             <label class="opt sel"><b>Sharpness</b><select data-set="quality">
               <option value="auto">Auto</option><option value="1">Fast (1×)</option><option value="2">Balanced (2×)</option><option value="3">Sharp (3×)</option><option value="4">Sharpest (4×)</option>
             </select><i>The game runs at 640×480 (856×480 in widescreen), like on the Voodoo; its 3D is drawn at this many times that. Auto starts at 3× and lowers it when the GPU falls behind.</i></label>
-            <label class="opt"><input type="checkbox" data-set="movies"><span><b>Intro movies</b><i>The EA intro and the menu demos. Off by default: in some browsers they can stall the start.</i></span></label>
+            <label class="opt"><input type="checkbox" data-set="movies"><span><b>Intro movies</b><i>The EA intro and the menu demos. Off by default: in some browsers they can stall the start. Online races skip them.</i></span></label>
             <label class="opt"><input type="checkbox" data-set="fps"><span><b>FPS counter</b><i>Frames per second, bottom right.</i></span></label>
             <label class="opt"><input type="checkbox" data-set="unlock"><span><b>Unlock bonus cars and track</b><i>Bomber BFS, Tombstone, FZR 2000 and Monolithic Studios, as if you'd won the Tournament.</i></span></label>
           </div>
@@ -982,7 +1013,7 @@ if (location.protocol === 'http:' && /(^|\.)nfs2se\.xyz$/.test(location.hostname
 <button id="fullscreen" type="button" hidden title="Fullscreen (Alt+Enter)" aria-label="Fullscreen"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path class="fs-on" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" /><path class="fs-off" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5" /></svg></button>
 <div id="fstip" hidden role="status"><b>Fullscreen on iPhone:</b> Safari only lets videos go fullscreen. Open the Share menu (on iOS 26 tap ⋯ first), choose <b>Add to Home Screen</b> and play from that icon: no address bar, the whole screen.</div>
 <div id="hint" hidden>Click to capture the mouse · Esc releases it · Alt+Enter fullscreen</div>
-<div id="loading" hidden><div><div class="ltitle">Need for Speed II SE</div><div id="loading-text">Loading the game…</div><div class="lbar"><i></i></div><div id="tip" class="ltip"></div></div></div>
+<div id="loading" hidden><div><canvas id="logo-cover" role="img" aria-label="Need for Speed II: Special Edition"></canvas><div id="loading-text">Loading the game…</div><div class="lbar"><i></i></div><div id="tip" class="ltip"></div></div></div>
 <div id="loadbadge" hidden>Loading…</div>
 <div id="padask" hidden role="dialog" aria-labelledby="padask-title"><div>
   <div class="ltitle" id="padask-title">Controller</div>
@@ -997,8 +1028,8 @@ if (location.protocol === 'http:' && /(^|\.)nfs2se\.xyz$/.test(location.hostname
   <button id="padask-skip" class="secondary">Start without it</button>
 </div></div>
 <script>
-// Lo-fi look (see the comment at the top): the globe, the drafting sheet behind the menu and the
-// wordmark are drawn at low resolution, reduced with an ordered (Bayer) dither to a few levels per
+// Lo-fi look (see the comment at the top): the globe, the drafting sheet behind the menu, the logo
+// and the Play screen's road are drawn at low resolution, reduced with an ordered (Bayer) dither to a few levels per
 // channel, and shown scaled up with hard pixels. The lands are made up (seeded value noise).
 (() => {
   const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + .5) / 16);
@@ -1072,15 +1103,6 @@ if (location.protocol === 'http:' && /(^|\.)nfs2se\.xyz$/.test(location.hostname
     }
     bx.putImageData(img, 0, 0);
   }
-  let last = 0;
-  function frame(t) {
-    const live = !document.hidden && !document.getElementById('bg').hidden;
-    if (live && t - last >= 125) { last = t; drawBg(t); }                      // 8 fps, like it's 1997
-    if (!reduce) requestAnimationFrame(frame);
-  }
-  size(); drawBg(0); requestAnimationFrame(frame);
-  addEventListener('resize', () => { size(); drawBg(performance.now()); });
-
   // ---- the drafting sheet behind the menu: amber, grid, compass rings, a ladder of gold bars
   const nav = document.querySelector('nav.menu'), sc = document.createElement('canvas'), sx = sc.getContext('2d');
   function drawSheet() {
@@ -1107,43 +1129,171 @@ if (location.protocol === 'http:' && /(^|\.)nfs2se\.xyz$/.test(location.hostname
       d[o] = q(c0, 12, k); d[o + 1] = q(c1, 12, k); d[o + 2] = q(c2, 8, k); d[o + 3] = 255;
     }
     sx.putImageData(im, 0, 0);
-    nav.style.background = `url(${sc.toDataURL()}) 0 0 / 100% 100%`;
+    nav.style.background = innerWidth > 760 ? `url(${sc.toDataURL()}) 0 0 / 100% 100%` : '';   // (phones: a plain bar at the bottom)
   }
   drawSheet();
   if (window.ResizeObserver) { let rs; new ResizeObserver(() => { clearTimeout(rs); rs = setTimeout(drawSheet, 100); }).observe(nav); }
 
-  // ---- wordmark: a big gold II, NEED FOR SPEED in chrome, SPECIAL EDITION in gold
-  const lg = document.getElementById('logo'), lx = lg.getContext('2d', { willReadFrequently: true });
-  const LW = lg.width, LH = lg.height, K = LW / 240;                         // laid out on a 240x60 grid
-  const grad = (y0, y1, stops) => { const gr = lx.createLinearGradient(0, y0, 0, y1); stops.forEach(([o, c]) => gr.addColorStop(o, c)); return gr; };
-  const chrome = (y0, y1) => grad(y0, y1, [[0, '#ffffff'], [.45, '#d8d2c4'], [.5, '#5a4a38'], [.62, '#b8ab94'], [1, '#fff6e0']]);
-  const gold = (y0, y1) => grad(y0, y1, [[0, '#fff3c0'], [.45, '#f6c444'], [.55, '#a8580e'], [1, '#f2b63a']]);
-  function word(text, x, y, font, fill, stroke = 3) {
-    lx.save(); lx.translate(x, y); lx.transform(1, 0, -.2, 1, 0, 0);           // italic slant
-    lx.font = font; lx.textBaseline = 'alphabetic'; lx.lineJoin = 'round';
-    if (stroke) { lx.lineWidth = stroke; lx.strokeStyle = '#1c0b02'; lx.strokeText(text, 0, 0); }
-    lx.fillStyle = fill; lx.fillText(text, 0, 0); lx.restore();
+  // ---- logo: the globe in a gold ring with a gold II, NEED FOR SPEED in warm chrome over a gold SPECIAL EDITION
+  const $ = (id) => document.getElementById(id);
+  const lg = $('logo'), lx = lg.getContext('2d', { willReadFrequently: true });
+  const CHROME = [[0, '#fffdf6'], [.2, '#eadfc6'], [.46, '#a08a68'], [.5, '#3c2008'], [.56, '#6e4a22'], [.78, '#dcc9a4'], [1, '#fff9ea']];
+  const GOLD = [[0, '#fffbd0'], [.22, '#ffe06a'], [.47, '#f6b820'], [.5, '#7a2c00'], [.58, '#b85a08'], [.82, '#f2a820'], [1, '#ffeaa0']];
+  const stops = (gr, list) => { for (const [o, c] of list) gr.addColorStop(o, c); return gr; };
+  function word(text, X, Y, px, w, fill, depth, side) {                         // stretched to w: a dark edge, a solid side, a bright bevel, the metal
+    lx.save(); lx.font = `700 ${px}px Oswald, "Arial Narrow", Impact, sans-serif`; const s = w / lx.measureText(text).width;
+    lx.translate(X, Y); lx.transform(1, 0, -.2, 1, 0, 0); lx.scale(s, 1); lx.lineJoin = 'round';
+    lx.strokeStyle = '#140700'; lx.lineWidth = 7; for (let i = depth; i >= 0; i--) lx.strokeText(text, i * .8 / s, i);
+    lx.strokeStyle = lx.fillStyle = side; lx.lineWidth = 2.4; for (let i = depth; i > 0; i--) { lx.strokeText(text, i * .8 / s, i); lx.fillText(text, i * .8 / s, i); }
+    lx.strokeStyle = 'rgba(255, 250, 225, .9)'; lx.lineWidth = 2.4; lx.strokeText(text, 0, 0);
+    lx.fillStyle = stops(lx.createLinearGradient(0, -px * .84, 0, 0), fill); lx.fillText(text, 0, 0); lx.restore();
+  }
+  function orb(ox, oy, r) {
+    const disc = (rr, c) => { lx.beginPath(); lx.arc(ox, oy, rr, 0, 7); lx.fillStyle = c; lx.fill(); };
+    disc(r + 3, '#140700');
+    disc(r, stops(lx.createLinearGradient(ox - r, oy - r, ox + r, oy + r), [[0, '#fffbd8'], [.25, '#f6c444'], [.45, '#7a3204'], [.6, '#e0932a'], [.8, '#fff0b0'], [1, '#a85a10']]));
+    disc(r * .87, '#140700');
+    const R = r * .84, N = Math.ceil(R), gl = lx.getImageData(0, 0, 1, 1) && document.createElement('canvas'), gx = gl.getContext('2d'); gl.width = gl.height = N * 2;
+    const im = gx.createImageData(N * 2, N * 2);                                 // the page's own globe, seen a little brighter
+    for (let y = 0; y < N * 2; y++) for (let x = 0; x < N * 2; x++) {
+      const dx = (x + .5 - N) / R, dy = (y + .5 - N) / R, r2 = dx * dx + dy * dy; if (r2 >= 1) continue;
+      const z = Math.sqrt(1 - r2), lon = Math.atan2(dx, z) + 2.1, lat = Math.asin(dy), i = ((Math.floor(lon / (Math.PI * 2) * MW) % MW) + MW) % MW;
+      const m = (Math.min(MH - 1, Math.floor((lat / Math.PI + .5) * (MH - 1))) * MW + i) * 3, lit = Math.max(.2, -dx * .5 - dy * .6 + z * .75) * 1.25, o = (y * N * 2 + x) * 4;
+      for (let c = 0; c < 3; c++) im.data[o + c] = Math.min(255, map[m + c] * lit); im.data[o + 3] = 255;
+    }
+    gx.putImageData(im, 0, 0); lx.drawImage(gl, ox - N, oy - N);
+    lx.save(); lx.beginPath(); lx.arc(ox, oy, R, 0, 7); lx.clip(); lx.strokeStyle = 'rgba(255, 226, 150, .2)'; lx.lineWidth = 1;
+    for (const f of [.3, .62, .88]) { lx.beginPath(); lx.ellipse(ox, oy, R * f, R, 0, 0, 7); lx.stroke(); }
+    for (const f of [-.5, 0, .5]) { lx.beginPath(); lx.moveTo(ox - r, oy + R * f); lx.lineTo(ox + r, oy + R * f); lx.stroke(); }
+    lx.fillStyle = stops(lx.createLinearGradient(0, oy - r * .8, 0, oy), [[0, 'rgba(255, 244, 210, .55)'], [1, 'rgba(255, 220, 150, .02)']]);
+    lx.beginPath(); lx.ellipse(ox, oy - r * .42, r * .62, r * .38, 0, 0, 7); lx.fill(); lx.restore();
   }
   function drawLogo() {
-    lx.setTransform(1, 0, 0, 1, 0, 0); lx.clearRect(0, 0, LW, LH); lx.setTransform(K, 0, 0, K, 0, 0);
-    word('II', 6, 50, '700 50px Oswald, "Arial Narrow", sans-serif', gold(10, 50), 4);
-    word('NEED FOR SPEED', 46, 28, '700 21px Oswald, "Arial Narrow", sans-serif', chrome(8, 28));
-    word('SPECIAL EDITION', 47, 43, '400 11px Oswald, "Arial Narrow", sans-serif', '#f6c444', 0);
-    lx.save(); lx.font = '8px Silkscreen, monospace'; lx.fillStyle = '#ffe9a8'; lx.fillText('WEB RUNTIME · ONLINE', 46, 56); lx.restore();
-    lx.setTransform(1, 0, 0, 1, 0, 0);
-    const id = lx.getImageData(0, 0, LW, LH), d = id.data;                     // hard edges, 8 levels per channel, dithered
-    for (let y = 0; y < LH; y++) for (let x = 0; x < LW; x++) {
-      const o = (y * LW + x) * 4, k = BAYER[(y & 3) * 4 + (x & 3)];
-      if (d[o + 3] < 110) { d[o + 3] = 0; continue; }
-      const a = d[o + 3] / 255;
-      for (let c = 0; c < 3; c++) { const v = d[o + c] / 255 * a; d[o + c] = Math.min(7, Math.floor(v * 7 + k)) * 255 / 7; }
-      d[o + 3] = 255;
+    // one canvas pixel per CSS pixel; phones leave room for the player's name next to it
+    const w = innerWidth > 760 ? 600 : Math.max(200, Math.min(340, innerWidth - 32 - 122)), k = w / 600;
+    lg.width = w; lg.height = Math.round(150 * k); lg.style.width = w + 'px';
+    lx.setTransform(k, 0, 0, k, 0, 0);
+    orb(72, 74, 66 * 1);
+    word('II', 43, 104, 74, 52, GOLD, 4, '#6a2600');
+    word('NEED FOR SPEED', 162, 66, 54, 424, CHROME, 4, '#3a1a06');
+    word('SPECIAL EDITION', 153, 122, 46, 424, GOLD, 5, '#6a2600');
+    const id = lx.getImageData(0, 0, lg.width, lg.height), d = id.data, N = 11;   // few levels a channel, dithered
+    for (let y = 0; y < lg.height; y++) for (let x = 0; x < lg.width; x++) {
+      const o = (y * lg.width + x) * 4, b = BAYER[(y & 3) * 4 + (x & 3)];
+      if (d[o + 3]) for (let c = 0; c < 3; c++) d[o + c] = Math.min(N, Math.floor(d[o + c] / 255 * N + b)) * 255 / N;
     }
     lx.putImageData(id, 0, 0);
+    const cover = $('logo-cover'); cover.width = lg.width; cover.height = lg.height; cover.getContext('2d').drawImage(lg, 0, 0);   // over the loading game too
   }
-  function fitLogo() { lg.style.width = LW * (innerWidth >= 900 ? 2 : 1) + 'px'; }   // whole pixels only (2 px blocks on desktop)
-  fitLogo(); drawLogo(); addEventListener('resize', fitLogo);
-  Promise.all(['700 21px Oswald', '400 11px Oswald', '8px Silkscreen'].map((f) => document.fonts.load(f))).then(drawLogo, () => {});
+
+  // ---- the Play screen: a supercar on a coast road into the sunset (one canvas pixel is 2 CSS pixels)
+  const pv = $('pursuit'), px = pv.getContext('2d');
+  let PW = 0, PH = 0, base, buf, pimg, hy, vx, palms, near, far;
+  function car(w, paint) {                                                      // a low supercar's back, once per size and colour
+    const c = document.createElement('canvas'), g2 = c.getContext('2d'); c.width = w; c.height = Math.round(w * .42); g2.scale(w / 100, w / 100);
+    const poly = (f, ...p) => { g2.beginPath(); p.forEach(([a, b], i) => (i ? g2.lineTo(a, b) : g2.moveTo(a, b))); g2.fillStyle = f; g2.fill(); };
+    const lin = (y0, y1, a, b) => stops(g2.createLinearGradient(0, y0, 0, y1), [[0, a], [1, b]]), [hi, mid, lo] = paint;
+    poly('#0a0402', [6, 26], [24, 26], [24, 41], [8, 41]); poly('#0a0402', [76, 26], [94, 26], [92, 41], [76, 41]);                       // tyres
+    poly(lin(3, 18, mid, lo), [36, 3], [64, 3], [77, 18], [23, 18]); poly(lin(5, 17, '#1a0c06', '#6a3a1c'), [39, 5], [61, 5], [71, 16], [29, 16]);   // cabin, rear window
+    poly(lin(15, 25, hi, mid), [21, 16], [79, 16], [94, 20], [96, 26], [4, 26], [6, 20]);                                                  // haunches
+    poly(lin(25, 38, mid, lo), [3, 25], [97, 25], [96, 33], [90, 38], [10, 38], [4, 33]);                                                  // back
+    poly('#120602', [26, 25], [74, 25], [70, 31], [30, 31]); for (const y of [26.6, 28.6]) poly(lo, [28, y], [72, y], [72, y + .7], [28, y + .7]);   // grille
+    poly(lin(8.5, 11, hi, lo), [12, 9], [88, 9], [90, 12], [10, 12]); poly(lo, [16, 12], [19, 12], [21, 18], [17, 18]); poly(lo, [81, 12], [84, 12], [83, 18], [79, 18]);   // the wing on its hoops
+    poly('#0a0402', [28, 34], [72, 34], [69, 39], [31, 39]); for (const x of [40, 47, 54]) poly('#c9a878', [x, 35.4], [x + 5, 35.4], [x + 5, 38.4], [x, 38.4]);     // exhausts
+    return { w: c.width, h: c.height, d: g2.getImageData(0, 0, c.width, c.height).data };
+  }
+  function sizeRoad(w, h) {
+    PW = pv.width = w; PH = pv.height = h; base = new Float32Array(w * h * 3); buf = new Float32Array(w * h * 3); pimg = px.createImageData(w, h);
+    hy = Math.round(h * .5); vx = w * (w < 300 ? .62 : .7);
+    let seed = 5; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const sr = h * .34, sy = hy - h * .1, hill = (i, a, b, o) => a * Math.sin(i / 37 + o) + b * Math.sin(i / 11 + o * 2);
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      let r, g1, b; const v = j / hy, gl = Math.exp(-(((i - vx) / (w * .3)) ** 2) - ((j - hy) / (h * .42)) ** 2);
+      if (j < hy) {                                                             // sky, the low sun with bands across it, the coast on the left
+        r = .1 + .62 * v ** 1.5 + gl * .34; g1 = .03 + .2 * v ** 1.8 + gl * .3; b = .12 - .06 * v + gl * .03;
+        const band = Math.sin(j / 2.6 + Math.sin(i / 47) * 1.4) * Math.sin(i / 29 + j / 7); if (band > .55 && v > .2 && v < .9) { r *= .78; g1 *= .7; b *= 1.1; }   // thin clouds
+        const q0 = Math.hypot(i - vx, j - sy); if (q0 < sr) { const e = (j - (sy - sr)) / (2 * sr); if (!(e > .5 && (j - Math.round(sy)) % 5 < (e - .5) * 7)) { r = 1; g1 = .92 - e * .62; b = .5 - e * .44; } }
+        const top = hy - (i < vx - w * .06 ? 9 + hill(i, 5, 2, 1) * Math.min(1, (vx - w * .06 - i) / 40) : -1);
+        if (j > top) { r = .13 + gl * .1; g1 = .04 + gl * .03; b = .04; }
+      } else {                                                                  // sea on the right, sand on the left, the road
+        const p = j - hy + .6, k0 = (i - vx) / (p * 1.75), dx = Math.abs(k0), n = (rnd() - .5) * .03;
+        if (k0 > 1.06) { r = .16 + n; g1 = .07 + n * .5; b = .07; if (Math.abs(i - vx) < sr * (1.2 + p / 40) && rnd() > .5) { r = .95; g1 = .55; b = .16; } else if (rnd() > .93) { r = .55; g1 = .26; b = .1; } }
+        else if (k0 < -1.06) { r = .24 + n; g1 = .11 + n; b = .035; }
+        else { const s = .07 + .05 * p / h; r = s * 1.5 + n + gl * .12; g1 = s + n + gl * .05; b = s * .8 + n; }
+        if (dx > .95 && dx < 1 && p > 1) { r = .95; g1 = .78; b = .45; }
+      }
+      const o = (j * w + i) * 3; base[o] = r; base[o + 1] = g1; base[o + 2] = b;
+    }
+    const cw = Math.round(Math.min(w * .32, h * .9)); near = car(cw, ['#ff8a5a', '#d42a10', '#5a0c04']); far = car(Math.round(cw * .42), ['#ffe9a0', '#d8a020', '#5a3606']);
+  }
+  function glow(cx, cy, rad, r, g1, b, sq = 1, top = 0) {
+    for (let j = Math.max(top, cy - rad * sq | 0); j <= Math.min(PH - 1, cy + rad * sq); j++) for (let i = Math.max(0, cx - rad | 0); i <= Math.min(PW - 1, cx + rad); i++) {
+      const v = 1 - Math.hypot(i - cx, (j - cy) / sq) / rad; if (v <= 0) continue;
+      const f = v * v * v, o = (j * PW + i) * 3; buf[o] += r * f; buf[o + 1] += g1 * f; buf[o + 2] += b * f;
+    }
+  }
+  function box(X, Y, w, h, r, g1, b) {
+    for (let j = Y | 0; j < Y + h; j++) for (let i = X | 0; i < X + w; i++) if (i >= 0 && j >= 0 && i < PW && j < PH) { const o = (j * PW + i) * 3; buf[o] = r; buf[o + 1] = g1; buf[o + 2] = b; }
+  }
+  function racer(s, cx, by) {
+    const u = s.w / 100, X = Math.round(cx - s.w / 2), Y = Math.round(by - s.h);
+    glow(cx, by - u, 64 * u, -.5, -.35, -.25, .15, hy);                         // its shadow
+    for (let j = 0; j < s.h; j++) for (let i = 0; i < s.w; i++) {
+      const v = (j * s.w + i) * 4, x = X + i, y = Y + j; if (s.d[v + 3] < 77 || x < 0 || y < 0 || x >= PW || y >= PH) continue;
+      for (let k = 0; k < 3; k++) buf[(y * PW + x) * 3 + k] = (s.d[v + k] / 255) ** 1.15 * .92;
+    }
+    for (const d of [-1, 1]) for (const a of [31, 40]) {                        // two round lights a side
+      const x = cx + d * a * u, y = Y + 28.4 * u; glow(x, y, 11 * u, .7, .1, .04); box(x - 2.8 * u, y - 2.2 * u, 5.4 * u, 4.6 * u, 1, .2, .08); box(x - 1.2 * u, y - 1 * u, 2.2 * u, 2 * u, 1, .75, .5);
+    }
+  }
+  function palm(x, p, side) {                                                   // a palm by the road, p pixels to a metre and a bit
+    const h = p * 3.1, top = hy + p - h, lean = side * -p * .28;
+    for (let k = 0; k < h; k++) { const f = k / h; box(x + lean * f * f, hy + p - k, Math.max(1, p * .13 * (1 - f * .45)), 1, .09, .03, .02); }
+    for (let n = 0; n < 7; n++) {
+      const a = Math.PI * (n / 6) * 1.24 - Math.PI * 1.12, L = p * 1.25;
+      for (let k = 0; k < L; k += .5) { const f = k / L; box(x + lean + Math.cos(a) * k, top + Math.sin(a) * k * .55 + f * f * p * .75, Math.max(1, p * .06), Math.max(1, p * .17 * (1 - f)), .1, .045, .015); }
+    }
+  }
+  function drawRoad(t) {
+    const w = Math.round(pv.clientWidth / 2), h = Math.round(pv.clientHeight / 2);
+    if (w < 60 || h < 30) return;                                               // another screen is up
+    if (w !== PW || h !== PH) sizeRoad(w, h);
+    buf.set(base);
+    for (let n = 0; n < 9; n++) {                                               // the sun's glitter on the sea
+      const y = hy + 1 + (n * 7 + Math.floor(t / 260) * 3) % Math.max(4, PH - hy), p = y - hy + .6, x = vx + p * 1.9 + ((n * 37 + Math.floor(t / 260) * 11) % 60); box(x, y, 3, 1, 1, .8, .4);
+    }
+    for (let j = hy + 2; j < PH; j++) {                                         // the centre line comes at you
+      const p = j - hy + .6; if (((52 / p + t * .0056) % 2.4 + 2.4) % 2.4 > 1.1) continue;
+      const lw = Math.max(.5, p * .045), f = Math.min(1, .4 + p / (PH - hy));
+      for (let i = Math.round(vx - lw); i <= vx + lw; i++) { const o = (j * PW + i) * 3; buf[o] = 1 * f; buf[o + 1] = .84 * f; buf[o + 2] = .5 * f; }
+    }
+    racer(far, vx - PH * .16 + Math.sin(t / 1500) * 2.5, hy + (PH - hy) * .4);
+    for (let n = 3; n >= 0; n--) {                                              // palms on the shore side, the farthest first
+      const z = ((n - t * .0009) % 4 + 4) % 4 + .32, p = 7.5 / z; if (p > PH * .5) continue;
+      palm(vx - p * 2.6, p, -1);
+    }
+    racer(near, Math.min(vx + PH * .3, PW - near.w * .58) + Math.sin(t / 2100) * PW * .014, PH * .94 + Math.sin(t / 900) * 1);
+    const im = pimg.data, N = 13;
+    for (let j = 0, o = 0, k = 0; j < PH; j++) for (let i = 0; i < PW; i++, o += 3, k += 4) {
+      const b = BAYER[(j & 3) * 4 + (i & 3)];
+      for (let c = 0; c < 3; c++) im[k + c] = Math.max(0, Math.min(N, Math.floor(Math.min(1, buf[o + c]) * N + b))) * 255 / N;
+      im[k + 3] = 255;
+    }
+    px.putImageData(pimg, 0, 0);
+  }
+
+  let last = 0;
+  function frame(t) {
+    if (!document.hidden && !$('bg').hidden && t - last >= 100) { last = t; if (++tick % 2) drawBg(t); drawRoad(t); }   // 10 fps, the globe at 5: like it's 1997
+    if (!reduce) requestAnimationFrame(frame);
+  }
+  let tick = 0;
+  const all = () => { size(); drawLogo(); const t = reduce ? 200 : performance.now(); drawBg(t); drawRoad(t); };
+  all(); requestAnimationFrame(frame);
+  let wide = innerWidth;
+  addEventListener('resize', () => { if (innerWidth !== wide || Math.abs(H - Math.max(160, Math.min(720, W * innerHeight / innerWidth))) > 40) { wide = innerWidth; all(); } });   // (not for a phone's address bar)
+  if (reduce) addEventListener('hashchange', () => setTimeout(() => drawRoad(200)));
+  document.fonts.load('700 21px Oswald').then(drawLogo, () => {});
 })();
 </script>
 <dialog id="changelog" aria-labelledby="changelog-title">

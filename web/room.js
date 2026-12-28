@@ -101,14 +101,14 @@ export function setupRoom(d) {
     const main = el('div', { className: 'ropts' }), assists = el('div', { className: 'ropts' });
     for (const s of l.spec) {
       let opts = s.opts;
-      const sel = el('select', { disabled: !own, title: own ? '' : 'The room\'s owner sets up the race' });
+      const sel = el('select', { disabled: !own, title: own ? s.hint || '' : 'The room\'s owner sets up the race' });
       for (const [v, t] of opts) sel.append(el('option', { value: JSON.stringify(v), textContent: t, selected: v === r[s.key] }));
       sel.onchange = () => {
         const v = JSON.parse(sel.value);
         net.setRace({ [s.key]: v });
         try { localStorage.setItem('nfs2se.race', JSON.stringify({ ...r, [s.key]: v })); } catch {}   // Quick Race makes rooms with it
       };
-      (s.more ? assists : main).append(el('label', {}, el('span', { textContent: s.label }), sel));
+      (s.more ? assists : main).append(el('label', {}, el('span', { textContent: s.label, title: s.hint || '' }), sel));
     }
     // open or shut as the player left it: the box is drawn again at every change in the room
     const more = el('details', { className: 'assists', open: assistsOpen }, el('summary', { textContent: 'More settings' }), assists);

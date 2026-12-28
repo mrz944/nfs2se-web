@@ -557,13 +557,14 @@ const iniSet = (t, key, val) => {
   const re = new RegExp(`^${key}\\s*=.*$`, 'mi');
   return re.test(t) ? t.replace(re, `${key}=${val}`) : t.replace(/\s*$/, '') + `\r\n${key}=${val}\r\n`;
 };
-const patchIni = (t) => [['ThrashDriver', 'glide3x'], ['NoMovies', settings.movies ? 0 : 1], ['Resolution', 1], ['ClassicTextures', 0],
+const patchIni = (t, movies = settings.movies) => [['ThrashDriver', 'glide3x'], ['NoMovies', movies ? 0 : 1], ['Resolution', 1], ['ClassicTextures', 0],
   ['Filtering', settings.filtering ? 1 : 0], ['Shading', settings.shading ? 1 : 0], ['Fog', settings.fog ? 1 : 0], ['Cockpit', settings.cockpit ? 1 : 0], ['Dashboard', settings.dashboard ? 1 : 0]].reduce((x, [k, v]) => iniSet(x, k, v), t);
 async function ensureIni() {
+  const movies = settings.movies && !autoPlan;                         // not when a room starts the race: everyone in it would wait for the intro
   try {
     const d = await gameDir();
     const fh = await d.getFileHandle('nfs2se.ini');
-    const t = await (await fh.getFile()).text(), u = patchIni(t);
+    const t = await (await fh.getFile()).text(), u = patchIni(t, movies);
     if (u !== t) { const w = await openWritable(fh); await w.write(u); await w.close(); }
     log('nfs2se.ini:', u.split(/\r?\n/).filter((l) => /^(NoMovies|Resolution|Filtering|Shading|Fog|Cockpit|Dashboard)=/.test(l)).join(' '));
   } catch (e) { log('nfs2se.ini not patched:', e.message); }
@@ -1436,7 +1437,8 @@ async function start() {
       log('ERROR game exited, code', code); track('error', { kind: 'exit', msg: 'code ' + code }); gameStopped('The game closed itself (see the log). Reload the page to start again.');
     },
     arguments: ['/opfs/nfs2se', `RT_SCREEN=${gameScreen()}`, ...(settings.unlock ? [] : ['RT_LOCKED=1']), ...(settings.instant ? ['RT_INSTANT_STEER=1'] : []),   // game.c
-      ...(cleanName($('pname')?.value).trim() ? [`RT_PLAYER_NAME=${cleanName($('pname').value).trim()}`] : [])],   // the game's name at CONNECT (game.c)
+      ...(cleanName($('pname')?.value).trim() ? [`RT_PLAYER_NAME=${cleanName($('pname').value).trim()}`] : []),   // the game's name at CONNECT (game.c)
+      'RT_FREE_RUN=1'],                                              // online races don't wait for the network, unless the room says so (free=0)
     // controllers before the game looks for them (it does once, right at start)
     preRun: [(m) => { try { writePads(m); } catch {} }],
     print: (t) => console.log(t),
@@ -1904,7 +1906,8 @@ function setupOnline() {
     const race = [`track=${r.track | 0}`, `laps=${r.laps | 0}`, `back=${r.dir === 'back' ? 1 : 0}`, `mirror=${r.mirror ? 1 : 0}`,
       `cls=${Math.max(0, ['A', 'B', 'C'].indexOf(r.cls))}`, `opp=${r.opp === 'class' ? 1 : 0}`, `style=${Number.isInteger(r.style) ? r.style : 1}`,
       `traffic=${r.traffic === 'on' ? 1 : 0}`];
-    const me = [...(carIndex(my.car) >= 0 ? [`car=${carIndex(my.car)}`] : []), `trans=${my.trans === 'manual' ? 0 : 1}`, `color=${my.color | 0}`];
+    const me = [...(carIndex(my.car) >= 0 ? [`car=${carIndex(my.car)}`] : []), `trans=${my.trans === 'manual' ? 0 : 1}`, `color=${my.color | 0}`,
+      `free=${r.free === 0 ? 0 : 1}`];                               // everyone's: whether the race waits for the network
     parkOnStart = false;                                            // a new race while the game loads: it's for this one
     autoPlan = {
       role: l.host === net.id ? 1 : 2, seats: l.seats.length, host: l.host, launch: l.id, run: ++autoRuns,
@@ -1985,7 +1988,7 @@ function setupOnline() {
 
   // Quick Race (relay.mjs 'quick'): the server picks the fullest room that's waiting for players,
   // or makes one with this player's last race settings
-  $('quick-go').onclick = async () => {
+  const quickRace = async () => {
     if (needName()) return;
     message('');
     $('quick-go').disabled = true;
@@ -1998,6 +2001,17 @@ function setupOnline() {
     } catch (e) { message(e.message); }
     $('quick-go').disabled = false;
     redraw();
+  };
+  $('quick-go').onclick = quickRace;
+  // #race (the daily race's push and its Join button): Quick Race by itself, so everyone who comes
+  // ends up in the same room. The address goes back to #online, so a reload doesn't do it again.
+  const raceFromHash = () => {
+    if (location.hash !== '#race' || $('quick-go').disabled) return;       // not connected yet: connect() asks again
+    history.replaceState(null, '', location.pathname + location.search + '#online');
+    if (net.id || gameStarted) return;
+    if (myName()) { quickRace(); return; }
+    message('Enter your name, then you join the race.'); name.focus();
+    name.addEventListener('change', () => { if (!net.id && myName()) quickRace(); }, { once: true });
   };
   $('show-create').onclick = () => {
     if (needName()) return;
@@ -2048,8 +2062,10 @@ function setupOnline() {
       else { message('Enter your name, then join the room from the invite link.'); name.focus();
         name.addEventListener('change', () => { if (!net.id && roomFromHash() === code) joinRoom(code, savedPass(code), code); }, { once: true }); }
     }
+    raceFromHash();
     redraw();
   }
+  window.addEventListener('hashchange', raceFromHash);
   window.addEventListener('hashchange', () => { const c = roomFromHash(); if (c && c !== net.room && !net.id) joinRoom(c, savedPass(c), c); });
   redraw();
   connect();
@@ -2184,10 +2200,10 @@ function setupLaps() {
       : week.length ? [week, 'Lap records this week'] : [firsts, 'Latest lap records'];
     $('home-laps-none').hidden = items.length > 0;
     $('home-laps-title').textContent = items.length ? title : 'Lap Records';
-    $('home-laps-list').replaceChildren(...items.slice(0, 5).map(({ k, r, rank }) => {
+    $('home-laps-list').replaceChildren(...items.slice(0, 10).map(({ k, r, rank }) => {
       const [t, d] = k.split(':');
       const li = el('li', { title: 'Open this board' },
-        el('span', { className: 't', textContent: `${trackName(Number(t))}${d === 'b' ? ' backward' : ''}` }),
+        el('span', { className: 't' }, trackName(Number(t)), ...(d === 'b' ? [' ', el('small', { textContent: 'backward' })] : [])),
         el('span', { className: 'tm', textContent: lapTime(r.ticks) }),
         el('span', { className: 'w', textContent: own.length ? `#${rank} · ${carName(r.car)}` : `${r.n} · ${carName(r.car)}` }));
       li.onclick = () => {                         // the board key: track:direction, ':x' cheats & mods
@@ -2281,18 +2297,17 @@ function reloadForUpdate() {
 }
 function setupActivity() {
   let topWin = '7d', last = null;
-  const fmtIn = (ms) => { const m = Math.round(ms / 60e3); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`; };
   function draw(d) {
     last = d;
     $('live-line').textContent = d.racing + d.lobby === 0 ? 'Nobody online right now: Quick Race opens a room and waits for others.'
-      : `${d.racing} racing · ${d.lobby} in the lobby · ${d.rooms} open room${d.rooms === 1 ? '' : 's'}`;
+      : `${d.racing} racing now · ${d.lobby} waiting in a room`;
     $('live-line').classList.toggle('on', d.racing + d.lobby > 0);
     $('live-names').replaceChildren(...d.names.map((p) => el('span', { className: 'ntag' + (p.racing ? ' racing' : ''), textContent: p.n, title: p.racing ? 'racing' : 'in the lobby' })));
     // the Play screen: the counters and this week's most active players
     const led = (id, n) => $(id)?.replaceChildren(...String(Math.min(999, n || 0)).padStart(3, '0').split('').map((c) => el('i', { textContent: c })));
     led('now-site', Math.max(d.site || 0, d.racing + d.lobby, 1));            // at least this page
     led('now-online', d.racing + d.lobby); led('now-rooms', d.rooms);
-    const week = (d.top?.['7d'] || []).slice(0, 5);
+    const week = (d.top?.['7d'] || []).slice(0, 10);
     $('home-top-list')?.replaceChildren(...(week.length ? week.map((r, i) => el('li', {}, el('span', { className: 'r', textContent: i + 1 }), el('span', { className: 'n', textContent: r.n }),
       el('span', { className: 'f', textContent: r.min >= 60 ? `${Math.floor(r.min / 60)} h ${r.min % 60} min` : `${r.min} min` })))
       : [el('li', { className: 'muted', textContent: 'Nobody has raced this week yet.' })]));
@@ -2302,9 +2317,14 @@ function setupActivity() {
       : [el('li', { className: 'muted', textContent: 'No races in this time yet.' })]));
     if (d.daily) {
       const until = d.daily.next - Date.now();
+      const times = [...(d.daily.starts || [d.daily.next])].map((t) => new Date(t)).sort((a, b) => (a.getHours() * 60 + a.getMinutes()) - (b.getHours() * 60 + b.getMinutes()))
+        .map((t) => t.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }));
       $('daily').hidden = false;
-      $('daily').replaceChildren(el('b', { textContent: 'Daily race' }), ` every day at ${new Date(d.daily.next).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} your time · `,
-        el('span', { className: until <= 0 ? 'live' : '', textContent: until <= 0 ? 'on now, join a room!' : `starts in ${fmtIn(until)}` }));
+      const min = Math.max(0, Math.round(until / 60e3));                        // the countdown on LEDs, hours:minutes
+      $('daily').replaceChildren(el('b', { textContent: 'Daily race' }), el('span', { textContent: `${times.join(' and ')} your time` }),
+        el('span', { className: 'cd' }, ...(until <= 0 ? [el('span', { className: 'live', textContent: 'On now' })]
+          : [el('time', { textContent: `${Math.floor(min / 60)}:${String(min % 60).padStart(2, '0')}` }), el('small', { textContent: 'hours to go' })]),
+        ...(until <= 10 * 60e3 && !net.id ? [' ', el('a', { id: 'daily-join', href: '#race', textContent: 'Join ›' })] : [])));   // everyone in one room
     } else $('daily').hidden = true;
     if (d.build && buildInfo?.built && d.build !== buildInfo.built) {
       if (newerBuild !== d.build) { newerBuild = d.build; log(`a newer build is on the server (${d.build}, this page has ${buildInfo.built})`); reloadForUpdate(); }
@@ -2564,7 +2584,7 @@ function showScreen(name, user = false) {
 function setupScreens() {
   const fromHash = (user) => {
     const h = location.hash.slice(1);
-    if (/^room=/.test(h)) showScreen('online');
+    if (/^room=/.test(h) || h === 'race') showScreen('online');
     else if (SCREENS.includes(h)) showScreen(h, user);
     else if (!h) showScreen('play', user);                     // #changelog, #player: dialogs over the screen
   };
