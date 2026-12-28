@@ -1549,7 +1549,9 @@ async function deviceInfo() {
 // big screen keeps its frame rate in dust and city streets. If, in a race, the screen shows well
 // under 60 frames a second for 6 s running, with frames ready but not taken in time and no
 // loading stall among them, the next lower step is used and remembered in this browser until a
-// Sharpness is chosen again. Menus (640x480) are never drawn below 1x. ?scale=N forces one.
+// Sharpness is chosen again. Menus are never drawn below 1x. ?scale=N forces one. The game says
+// when a race is on (rt_in_race): its menus are as big as its races (856x480 or 640x480), so the
+// picture's size can't tell them apart (older game builds: only 1280x800 counted as a race).
 // (Until 8 December the test was looser and lowered fast machines in menus and loading screens:
 // what it stored under nfs2se.maxScale is dropped.)
 const hitch = { raf: 0, game: 0, frames: 0, lastFresh: 0, mainMs: 0, mainMax: 0, intervals: [] };
@@ -1576,11 +1578,12 @@ function startPerfLog(mod) {
     new PerformanceObserver((l) => { for (const e of l.getEntries()) { busy.n++; busy.ms += e.duration; busy.max = Math.max(busy.max, e.duration); } }).observe({ type: 'longtask', buffered: false });
     busy.on = true;
   } catch {}
-  let t = performance.now(), prev = stats();
-  // a limit under 1x is for races: the menus' 640x480 picture stays at 1x (looked at 4 times a second)
-  const small = () => { const [, , , sc, , fh] = stats(); return sc > 0 && fh / sc <= 480; };
+  let t = performance.now(), prev = stats(), raceWas = false;
+  // a race on (or a replay), not the menus
+  const inRace = mod._rt_in_race ? () => !!mod._rt_in_race() : () => { const [, , , sc, , fh] = stats(); return sc > 0 && fh / sc > 480; };
+  // a limit under 1x is for races: the menus stay at 1x (looked at 4 times a second)
   setInterval(() => {
-    const want = maxScale < 1 && small() ? 1 : maxScale;
+    const want = maxScale < 1 && !inRace() ? 1 : maxScale;
     if (want !== applied) { applied = want; mod._rt_gpu_set_max_scale(want); }
   }, 250);
   setInterval(() => {
@@ -1595,17 +1598,18 @@ function startPerfLog(mod) {
     if (scale > 0 && fw && fh) canvasCap = { w: Math.round(fw / scale * applied), h: Math.round(fh / scale * applied) };
     const shown = hitch.frames / secs, made = pub / secs, waitShare = wait / (secs * 1000);
     const iv = hitch.intervals.sort((a, b) => a - b), hz = iv.length > 10 ? 1000 / iv[Math.floor(iv.length * 0.1)] : 60;
-    const visible = document.visibilityState === 'visible';
+    const visible = document.visibilityState === 'visible', raceNow = inRace();
     if (visible && shown > 5) { net.myFps = Math.round(shown); try { localStorage.setItem('nfs2se.lastFps', String(net.myFps)); } catch {} }
     log(`perf ${visible ? '' : '[tab hidden] '}fps=${Math.round(shown)} made=${Math.round(made)} replaced=${rep} wait=${Math.round(waitShare * 100)}% hz=${Math.round(hz)}`
-      + ` maxframe=${Math.round(hitch.game)}ms raf=${Math.round(hitch.raf)}ms main=${(hitch.mainMs / Math.max(1, iv.length)).toFixed(1)}/${Math.round(hitch.mainMax)}ms scale=${scale} (${fw}x${fh})`
+      + ` maxframe=${Math.round(hitch.game)}ms raf=${Math.round(hitch.raf)}ms main=${(hitch.mainMs / Math.max(1, iv.length)).toFixed(1)}/${Math.round(hitch.mainMax)}ms scale=${scale} (${fw}x${fh})${raceNow ? ' race=1' : ''}`
       + (busy.on ? ` long=${busy.n}/${Math.round(busy.ms)}ms/max${Math.round(busy.max)}` : '')
       + (net.id ? ' | ' + net.pageLoad() + ' | ' + (net.netStats().join(' | ') || 'no peers') : ''));
     Object.assign(busy, { n: 0, ms: 0, max: 0 });
     // frames are waiting for the screen, but the screen runs well below its refresh rate: GPU-bound
     // (not in menus, not across a loading stall, and well under 60 fps whatever the refresh rate
     // measures: its estimate jitters, a 60 Hz screen can read 70)
-    const race = scale > 0 && fh / scale > 480, stall = hitch.game > 250;
+    // (a race at both ends of the 2 s: none of it in the menus)
+    const race = raceNow && raceWas, stall = hitch.game > 250; raceWas = raceNow;
     const gpuBound = visible && race && !stall && hitch.lastFresh && shown > 5 && shown < 50 && shown < hz * 0.85 && (waitShare > 0.2 || rep > secs * 3);
     slow = gpuBound ? slow + 1 : 0;
     // a steady 30 frames per second with a game that could do more: the browser or the system saves

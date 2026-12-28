@@ -117,11 +117,13 @@ static uint32_t shown[DEPTH]; static int depth;
 static volatile uint32_t last_out, last_next;    /* the last menu that ended, and where it led */
 static volatile int name_prompt, picker;         /* entered since the walk last looked (the hooks below) */
 static double shown_since;
+static volatile int menus_seen;                  /* a menu has been up (the game is past its start) */
 static uint32_t menu_up(void) { return depth > 0 && depth <= DEPTH ? shown[depth - 1] : 0; }
 static uint32_t menu_hook(CPU *c, const uint32_t *a) {
     (void)a;
     uint32_t menu = c->r[EAX], type = RD16(menu + 8);
     if (type >= MENU_TYPES) return 0;
+    menus_seen = 1;
     if (depth < DEPTH) shown[depth] = menu;
     depth++; shown_since = now_ms();
     uint32_t next = gcall(c, orig_handler[type], menu, c->r[EDX], c->r[EBX], c->r[ECX]);
@@ -479,6 +481,9 @@ EXPORT void rt_auto_start(int r, int n, const char *race, int rn) { cmd_put(CMD_
 EXPORT void rt_auto_go(int players) { cmd_put(CMD_GO, 0, players, NULL, 0); }
 EXPORT void rt_auto_leave(void) { cmd_put(CMD_LEAVE, 0, 0, NULL, 0); }
 EXPORT void rt_auto_stop(void) { cmd_put(CMD_STOP, 0, 0, NULL, 0); }
+/* for the page's perf log (main.js startPerfLog): a race (or a replay) is on, i.e. the game is past
+ * its first menu and none is up. Its picture is as big as the menus', so the size doesn't tell. */
+EXPORT int rt_in_race(void) { return menus_seen && depth == 0; }
 
 /* The walk runs on a thread of its own, every 50 ms: the menus don't present a frame each time
  * round (the lobby and the game list sit still until something changes), and the walk only
