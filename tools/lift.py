@@ -58,6 +58,7 @@ HOOK_ENTRY = {
         0x46CDD0: "net_draw_car",       # a car's model goes on the list to draw: a ghost's is marked (a player who isn't heard any more)
         0x42A3C0: "net_draw_list",      # the list is drawn: a ghost see-through
         0x483EB0: "net_wait_players",   # what the game does while it waits: back from a pause, not for a player who is gone
+        0x483B7C: "clock_stop",         # the game's clock off: not because its first tick was late (runtime/game.c)
     },
 }
 

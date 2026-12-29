@@ -629,8 +629,16 @@ static _Noreturn void thread_end(uint32_t code) {
 }
 void thread_killed(void) { thread_end(0); }
 
+/* RT_LATE_THREAD=param,ms[,from] (testing): threads with this start value begin that much late,
+ * from the from-th one on, as Safari's do now and then */
+static void late_thread(uint32_t param) {
+    static int seen; const char *e = getenv("RT_LATE_THREAD"); if (!e) return;
+    char *q; uint32_t p = (uint32_t)strtoul(e, &q, 0); int ms = *q == ',' ? (int)strtol(q + 1, &q, 0) : 0, from = *q == ',' ? atoi(q + 1) : 1;
+    if (p == param && __atomic_add_fetch(&seen, 1, __ATOMIC_SEQ_CST) >= from) usleep((unsigned)ms * 1000);
+}
 static void *thread_main(void *p) {
     Thread *t = p;
+    late_thread(t->param);
     pthread_mutex_lock(&t->smu);
     while (t->suspended) pthread_cond_wait(&t->scv, &t->smu);
     pthread_mutex_unlock(&t->smu);

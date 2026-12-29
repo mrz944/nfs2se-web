@@ -57,6 +57,25 @@ static void unlock_all(void) {
     done = 1;
 }
 
+/* The game's clock (0x5637f4, 128 a second) is moved by a thread of its own (0x4837d0). Starting
+ * it (0x483c18), the game waits for the first tick, 10000 / 128 = 78 ms, and without one it stops
+ * the clock (0x483b7c) and goes on: the title screen, which only ends when 500 ticks are over,
+ * then stood there for good. Safari often starts a thread more than a second late: 160 of 282
+ * starts on iPhones ended there in December 2026. So here the game waits on, up to CLOCK_WAIT_S.
+ * Hooked in tools/lift.py (HOOK_ENTRY); every other way to stop the clock is the game's own. */
+#define CLOCK_TICKS 0x5637f4u
+#define CLOCK_WAIT_S 10
+int clock_stop(CPU *c) {
+    if (RD32(c->r[ESP]) != 0x483da1u) return 0;
+    uint32_t first = RD32(CLOCK_TICKS); int ms = 0;
+    int d = bgl_drop();
+    while (RD32(CLOCK_TICKS) == first && ms < CLOCK_WAIT_S * 1000) { rt_usleep(2000); ms += 2; }
+    bgl_restore(d);
+    int late = RD32(CLOCK_TICKS) != first;
+    rt_log(late ? "clock: the first tick came late, the game waited about %d ms more" : "clock: no tick after %d ms more, the game goes on without", ms);
+    return late;
+}
+
 /* Lap times for the start page's lap records. Each car (pointers at 0x50f918, car k = player k)
  * counts its finished laps at +0x230 and keeps each lap's time at +0x238 + 4 * lap (in 1/64 s;
  * 8 laps at most); +0x1dc is its model code ("MCF1"). The race: track number at 0x50ffec (the
