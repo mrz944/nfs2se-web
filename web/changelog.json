@@ -2,6 +2,9 @@
   "game": "NFS II SE",
   "about": "What changed on nfs2se.xyz, day by day. Kinds: new, improved, fixed. Days run 05:00 to 05:00 Polish time. nfs3-webgl's tools/discord/changelog.mjs posts them to Discord.",
   "days": [
+    { "date": "2026-12-29", "items": [
+      ["fixed", "iPhones, iPads and Macs with Safari: the game often stopped on the title screen and never got to the menu. It was more than half of all iPhone starts. Now it waits a second longer when it has to, and the menu opens. If it still stops for you, please tell us on Discord."]
+    ] },
     { "date": "2026-12-28", "items": [
       ["new", "Smooth online. A bad connection no longer freezes your race: your game keeps going and the other cars catch up smoothly. It's on by default, and the room's owner can turn it off in the race settings."],
       ["new", "Joining the daily race takes one click: from 10 minutes before the start, the Join link on the Play page and the notification put everyone in the same room."],
