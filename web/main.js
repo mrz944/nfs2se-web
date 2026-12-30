@@ -1610,7 +1610,10 @@ function startPerfLog(mod) {
     // measures: its estimate jitters, a 60 Hz screen can read 70)
     // (a race at both ends of the 2 s: none of it in the menus)
     const race = raceNow && raceWas, stall = hitch.game > 250; raceWas = raceNow;
-    const gpuBound = visible && race && !stall && hitch.lastFresh && shown > 5 && shown < 50 && shown < hz * 0.85 && (waitShare > 0.2 || rep > secs * 3);
+    // (not when the browser is held at 30 Hz either, found below (at30): a smaller picture can't
+    // lift a battery saver. The refresh rate alone can't tell: a GPU that can't keep up makes it
+    // read low too)
+    const gpuBound = visible && race && !stall && at30 === 0 && hitch.lastFresh && shown > 5 && shown < 50 && shown < hz * 0.85 && (waitShare > 0.2 || rep > secs * 3);
     slow = gpuBound ? slow + 1 : 0;
     // a steady 30 frames per second with a game that could do more: the browser or the system saves
     // battery. The page can't lift that, so after 10 s it says so, once a launch. Menus count too: they
