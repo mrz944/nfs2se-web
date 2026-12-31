@@ -4,7 +4,9 @@
   "days": [
     { "date": "2026-12-31", "items": [
       ["new", "Play Online: a More Races panel below the rooms shows the open rooms in the other games too. Join opens that game right at the room."],
-      ["new", "More races: the buttons to the other games now show who is there right now. Green: players in online rooms. Yellow: nobody is in a room, so everybody on that site."]
+      ["new", "More races: the buttons to the other games now show who is there right now. Green: players in online rooms. Yellow: nobody is in a room, so everybody on that site."],
+      ["improved", "Quick Race also joins a room whose player is driving alone, instead of opening another one."],
+      ["fixed", "Online rooms: a player who drives alone while waiting no longer makes the room look like it is racing. When somebody joins, their game says so, with a button back to the room."]
     ] },
     { "date": "2026-12-29", "items": [
       ["fixed", "iPhones, iPads and Macs with Safari: the game often stopped on the title screen and never got to the menu. It was more than half of all iPhone starts. Now it waits a second longer when it has to, and the menu opens. If it still stops for you, please tell us on Discord."]
