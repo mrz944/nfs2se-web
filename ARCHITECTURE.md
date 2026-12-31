@@ -111,6 +111,9 @@ is why clients lagged on 1999-era internet links. Packets are tagged `0xEA` +
 - `runtime/net.c`: WSOCK32 IPX sockets (`AF_IPX`, `SOCK_DGRAM`) on a virtual
   LAN. The 6-byte node address comes from the relay, broadcasts go to the whole
   room, and SAP (socket 0x452) handles game discovery. TCP/IP mode is refused.
+- `/__live` (`web/serve.mjs`) says who is around, for the start page. `web/others.mjs` adds the counts of
+  the other games' sites, for the badges on the links to them: this server asks each site's own
+  `/__live?brief`, at most every 20 s and only while a page is open here. `tools/otherstest.mjs` tests it.
 - `web/relay.mjs` (mounted at `/net` by `serve.mjs`): rooms, node ids, WebRTC
   signalling and packet relay. Rooms are created explicitly from the page,
   with a name, an optional password (salted SHA-256, kept in memory only),
