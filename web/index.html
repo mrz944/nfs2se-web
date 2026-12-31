@@ -78,7 +78,7 @@ if (location.protocol === 'http:' && /(^|\.)nfs2se\.xyz$/.test(location.hostname
   [hidden] { display: none !important; }
   html, body { margin: 0; min-height: 100%; background: var(--night); color: var(--text); font: 13px/1.55 var(--ui); }
   /* the pixel font stays crisp: no smoothing on anything set in it, nor on the menu */
-  .mbtn, button, label.btn, .panel > .ph h2, .tip b, .maker b, .more b, .more a span, .specs dt, h3.minor, .bar h3, .pill, #online label, #rooms th, .opt b, .opt output, .tag, .ticker, footer,
+  .mbtn, button, label.btn, .panel > .ph h2, .tip b, .maker b, .more b, .more a span, .specs dt, h3.minor, .bar h3, .pill, #online label, .rooms th, .opt b, .opt output, .tag, .ticker, footer,
   .badge, .counter i, #fps, #hint, #netbadge, #loading, #loadbadge, .steps li::before, #top-list .r { -webkit-font-smoothing: none; -moz-osx-font-smoothing: unset; font-smooth: never; }
   a { color: var(--gold); }
   ::selection { background: var(--gold); color: var(--ink); }
@@ -307,30 +307,39 @@ if (location.protocol === 'http:' && /(^|\.)nfs2se\.xyz$/.test(location.hostname
   .actions { display: flex; gap: 8px; margin-top: 10px; }
   .msg { color: var(--err); font-weight: bold; margin: 8px 0 0; }
   .tablewrap { overflow-x: auto; margin-top: 8px; box-shadow: inset 0 0 0 2px var(--bark); }
-  #rooms { width: 100%; border-collapse: collapse; font-size: 12px; }
-  #rooms th { text-align: left; color: var(--ink); font: 700 16px/1 var(--px); text-transform: uppercase; padding: 6px 8px; background: linear-gradient(180deg, #fff3c0 0 2px, #f6c444 2px 50%, #d98e22 50%); }
-  #rooms td { padding: 6px 8px; border-top: 2px solid #2a1304; vertical-align: middle; }
-  #rooms td.race { color: var(--text); font-size: 11px; } #rooms td.race b { color: var(--cream); font-size: 12px; }   /* the column, not the gold .tag.race in it */
-  #rooms .ready { color: var(--ok); font-size: 11px; white-space: nowrap; }
-  #rooms .cnt { display: none; }
+  .rooms { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .rooms th { text-align: left; color: var(--ink); font: 700 16px/1 var(--px); text-transform: uppercase; padding: 6px 8px; background: linear-gradient(180deg, #fff3c0 0 2px, #f6c444 2px 50%, #d98e22 50%); }
+  .rooms td { padding: 6px 8px; border-top: 2px solid #2a1304; vertical-align: middle; }
+  .rooms td.race { color: var(--text); font-size: 11px; } .rooms td.race b { color: var(--cream); font-size: 12px; }   /* the column, not the gold .tag.race in it */
+  .rooms .ready { color: var(--ok); font-size: 11px; white-space: nowrap; }
+  .rooms .cnt { display: none; }
   /* phones: no ping or players column (the count goes next to the room's name) */
   @media (max-width: 560px) { #rooms th:nth-child(3), #rooms td:nth-child(3), #rooms th:nth-child(4), #rooms td:nth-child(4) { display: none; }
-    #rooms td, #rooms th { padding: 6px 5px; } #rooms .cnt { display: inline-block; } }
+    .rooms td, .rooms th { padding: 6px 5px; } .rooms .cnt { display: inline-block; } }
   #notify { margin-top: 10px; }
   .quick { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 12px 0 4px; padding: 12px; clip-path: var(--notch);
     background: linear-gradient(180deg, rgba(246, 196, 68, .12), rgba(10, 4, 0, .6)); box-shadow: inset 0 2px 0 var(--gold); }
   .quick .mbtn { flex: 0 0 auto; min-width: 220px; }
   .quick p { flex: 1 1 220px; margin: 0; font-size: 12px; }
   .alone { margin-top: 6px; font-size: 12px; } .alone button { margin-top: 6px; }
-  #rooms tbody tr:nth-child(odd) { background: rgba(246, 196, 68, .05); }
-  #rooms tbody tr:hover { background: rgba(246, 196, 68, .12); }
-  #rooms td:last-child { text-align: right; }
-  #rooms .rname { font-weight: bold; color: var(--cream); }
-  #rooms .sub { color: var(--muted); font: 11px var(--ui); margin: 0; }
+  .rooms tbody tr:nth-child(odd) { background: rgba(246, 196, 68, .05); }
+  .rooms tbody tr:hover { background: rgba(246, 196, 68, .12); }
+  .rooms td:last-child { text-align: right; }
+  .rooms .rname { font-weight: bold; color: var(--cream); }
+  .rooms .sub { color: var(--muted); font: 11px var(--ui); margin: 0; }
   .tag { display: inline-block; font: 700 16px/1 var(--px); text-transform: uppercase; padding: 1px 4px; margin-left: 6px; background: var(--bark); color: var(--pale); }
   .tag.race { background: var(--gold); color: var(--ink); }
   .ping-good { color: var(--ok); font-weight: bold; } .ping-ok { color: var(--gold); font-weight: bold; } .ping-bad { color: var(--err); font-weight: bold; }
   #rooms-empty { margin-top: 10px; }
+  /* the other games' open rooms, under Play Online (main.js drawMoreRaces) */
+  #more-rooms .pb > :first-child { margin-top: 0; } #more-rooms .pb > :last-child { margin-bottom: 0; }
+  .rooms td.game-of { font: 400 var(--btn); letter-spacing: 1px; color: var(--gold); white-space: nowrap; }
+  @media (max-width: 560px) {                                   /* phones: a card for each room, Join beside it */
+    #xrooms, #xrooms tbody { display: block; } #xrooms thead, #xrooms td:nth-child(4) { display: none; }
+    #xrooms tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; padding: 7px 0; border-top: 2px solid #2a1304; }
+    #xrooms td { grid-column: 1; border: 0; padding: 2px 8px; overflow-wrap: anywhere; }
+    #xrooms td:last-child { grid-column: 2; grid-row: 1 / 4; align-self: center; }
+  }
   #members { list-style: none; padding: 0; margin: 10px 0; }
   .flag { font-family: "Twemoji Country Flags", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; font-size: 1.15em; line-height: 1; margin-right: .35em; vertical-align: -.1em; }
   #members li { display: flex; justify-content: space-between; gap: 8px; padding: 5px 10px; margin-bottom: 4px; font-size: 12px;
@@ -781,7 +790,7 @@ if (location.protocol === 'http:' && /(^|\.)nfs2se\.xyz$/.test(location.hostname
               <div class="actions"><button type="submit" class="small">Join</button><button type="button" id="j-cancel" class="small secondary">Cancel</button></div>
             </form>
             <div class="tablewrap">
-              <table id="rooms">
+              <table id="rooms" class="rooms">
                 <thead><tr><th>Room</th><th>Race</th><th>Players</th><th title="Estimated round trip through the server; a direct connection is usually faster">Ping</th><th></th></tr></thead>
                 <tbody></tbody>
               </table>
@@ -834,6 +843,19 @@ if (location.protocol === 'http:' && /(^|\.)nfs2se\.xyz$/.test(location.hostname
             </div>
             <div id="share"><code id="share-link"></code><button id="copy-link" class="small secondary">Copy invite link</button></div>
           </section>
+        </div>
+      </section>
+      <section class="panel" id="more-rooms">
+        <div class="ph"><h2>More Races</h2></div>
+        <div class="pb">
+          <p id="xrooms-note" class="muted" hidden>Open rooms in the other games. Join opens that game's site in a new tab.</p>
+          <div class="tablewrap">
+            <table id="xrooms" class="rooms" hidden>
+              <thead><tr><th>Game</th><th>Room</th><th>Race</th><th>Players</th><th></th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p id="xrooms-empty" class="muted">No open rooms in the other games right now.</p>
         </div>
       </section>
       </section>
